@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>自动播放视频</title>
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #000; overflow: hidden; }
+    video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
+  </style>
+</head>
+<body>
+  <video id="myVideo" src="index.mp4" autoplay muted loop playsinline></video>
+
+  <script>
+    const video = document.getElementById('myVideo');
+    video.volume = 1.0; // 确保音量是100%
+
+    // --- 第一步：静音自动播放（保证视频能动） ---
+    video.muted = true;
+    video.play().catch(() => {
+      console.warn('静音自动播放也被阻止，等待用户交互。');
+    });
+
+    // --- 第二步：用户首次交互时，立即取消静音 ---
+    function handleFirstInteraction() {
+      video.muted = false;
+      video.volume = 1.0;
+      // 部分浏览器需要再次调用 play() 来应用取消静音（尽管已经在播放）
+      video.play().catch(() => {});
+      
+      document.removeEventListener('click', handleFirstInteraction);
+      document.removeEventListener('touchstart', handleFirstInteraction);
+      document.removeEventListener('keydown', handleFirstInteraction);
+    }
+
+    document.addEventListener('click', handleFirstInteraction);
+    document.addEventListener('touchstart', handleFirstInteraction);
+    document.addEventListener('keydown', handleFirstInteraction);
+  </script>
+</body>
+</html>
