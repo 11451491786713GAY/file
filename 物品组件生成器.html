@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>物品组件生成器</title>
+		<link rel="stylesheet" href="css/style.css" />
+		<link rel="icon" href="./img/command_block_front.png" />
+		<script src="js/v3.2.8/vue.global.prod.js" type="text/javascript" charset="utf-8"></script>
+	</head>
+	<link rel="icon" href="index.png" type="image/png" />
+	<body>
+		<div id="app" v-cloak>
+			<!-- ==================== 工具栏 ==================== -->
+			<header class="toolbar" ref="toolbar">
+				<!-- 功能组件：同名只能有一个 -->
+				<div class="tool-group">
+					<div class="tool-group-title">功能组件 <span class="tool-group-note">同名只能有一个</span></div>
+					<div class="tool-group-items">
+						<div v-for="t in funcTools" :key="t.type" class="tool-btn" :class="{ multi: t.repeatable }"
+							:title="'点击生成' + t.name + '（只能有一个）'" @click="addComponent(t.type)">
+							<div class="tool-tile">
+								<img class="tool-icon" :src="t.icon" :alt="t.label" draggable="false" />
+							</div>
+							<div class="tool-label" :style="{ background: t.color }">{{ t.label }}</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- 数据组件：同名可以多个 -->
+				<div class="tool-group">
+					<div class="tool-group-title">数据组件 <span class="tool-group-note">同名可以放多个</span></div>
+					<div class="tool-group-items">
+						<div v-for="t in dataTools" :key="t.type" class="tool-btn multi"
+							:title="'点击生成' + t.name + '（可放多个）'" @click="addComponent(t.type)">
+							<div class="tool-tile">
+								<img class="tool-icon" :src="t.icon" :alt="t.label" draggable="false" />
+							</div>
+							<div class="tool-label" :style="{ background: t.color }">{{ t.label }}</div>
+						</div>
+					</div>
+				</div>
+			</header>
+
+			<!-- ==================== 画布 ==================== -->
+			<main class="canvas" :class="{ panning: panning }" ref="canvas" @mousedown="onCanvasMouseDown"
+				@contextmenu.prevent="closeMenu">
+				<div class="world" ref="world" :style="worldStyle">
+					<!-- 连接线 -->
+					<svg class="links" :width="WORLD.w" :height="WORLD.h">
+						<g v-for="l in lines" :key="l.id">
+							<line class="link-line" :x1="l.x1" :y1="l.y1" :x2="l.x2" :y2="l.y2" />
+							<circle class="link-dot" :cx="l.x1" :cy="l.y1" r="3.5" />
+							<circle class="link-dot" :cx="l.x2" :cy="l.y2" r="3.5" />
+						</g>
+					</svg>
+
+					<!-- 组件 -->
+					<section v-for="c in components" :key="c.id" class="component" :class="[c.type, { flash: flashId === c.id, dragging: draggingId === c.id, selected: isSelected(c) }]"
+						:data-id="c.id" :data-type="c.type"
+						:style="{ left: c.x + 'px', top: c.y + 'px', zIndex: isSelected(c) ? 9 : 1 }"
+						@mousedown.capture="selectComponent($event, c)" @mousedown="startDrag($event, c)"
+						@contextmenu.prevent.stop="openMenu($event, c)">
+
+						<div class="c-header" :style="headerStyle(c)">{{ headerTitle(c) }}</div>
+
+						<!-- 食物组件 -->
+						<div v-if="c.type === 'food'" class="c-wrap">
+							<div class="c-body">
+								<div class="c-row">
+									<span class="c-label">无条件食用:</span>
+									<div class="switch no-drag" :class="{ on: c.can_always_eat }" title="can_always_eat"
+										@click.stop="c.can_always_eat = !c.can_always_eat">
+										<i></i>
+									</div>
+								</div>
+								<div class="c-row">
+									<span class="c-label">饱食度:</span>
+									<input class="c-input no-drag" type="number" min="0" step="1" v-model.number="c.nutrition"
+										title="nutrition" @mousedown.stop @click.stop />
+								</div>
+								<div class="c-row">
+									<span class="c-label">饱和度:</span>
+									<input class="c-input no-drag" type="number" min="0" step="0.1" v-model.number="c.saturation"
+										title="saturation" @mousedown.stop @click.stop />
+								</div>
+							</div>
+							<div class="c-footer">
+								<button class="btn-ghost no-drag" @mousedown.stop @click.stop="removeComponent(c)">删除</button>
+							</div>
+						</div>
+
+						<!-- 消耗组件 -->
+						<div v-else-if="c.type === 'consumable'" class="c-wrap">
+							<div class="c-body">
+								<div class="c-row">
+									<span class="c-label">使用动画:</span>
+									<select class="c-select no-drag" v-model="c.animation" title="animation"
+										@mousedown.stop @click.stop>
+										<option v-for="a in animations" :key="a.value" :value="a.value">{{ a.label }} ({{ a.value }})</option>
+									</select>
+								</div>
+								<div class="c-row">
+									<span class="c-label">使用时长:</span>
+									<input class="c-input no-drag" type="number" min="0" step="0.1" v-model.number="c.consume_seconds"
+										title="consume_seconds" @mousedown.stop @click.stop />
+								</div>
+								<div class="c-row">
+									<span class="c-label">破碎粒子:</span>
+									<div class="switch no-drag" :class="{ on: c.has_consume_particles }" title="has_consume_particles"
+										@click.stop="c.has_consume_particles = !c.has_consume_particles">
+										<i></i>
+									</div>
+								</div>
+								<div class="c-row" title="on_consume_effects（由「使用效果」组件提供）">
+									<span class="c-label">使用效果:</span>
+									<span class="c-value">{{ effectCountText(c) }}</span>
+								</div>
+								<div class="c-row">
+									<span class="c-label">使用音效:</span>
+									<input class="c-input wide no-drag" type="text" v-model="c.sound" title="sound" spellcheck="false"
+										@mousedown.stop @click.stop />
+								</div>
+							</div>
+							<div class="c-footer">
+								<button class="btn-ghost no-drag" @mousedown.stop @click.stop="removeComponent(c)">删除</button>
+							</div>
+						</div>
+
+						<!-- 使用效果组件（可放多个） -->
+						<div v-else-if="c.type === 'effect'" class="c-wrap">
+							<div class="c-body">
+								<div class="c-row">
+									<span class="c-label">效果类型:</span>
+									<select class="c-select no-drag" v-model="c.effectType" :title="'type: ' + c.effectType"
+										@change="onEffectTypeChange(c)" @mousedown.stop @click.stop>
+										<option v-for="t in effectTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
+									</select>
+								</div>
+
+								<!-- apply_effects / remove_effects：effects 数组，由「状态效果」组件填充 -->
+								<div v-if="c.effectType === 'apply_effects' || c.effectType === 'remove_effects'" class="c-row"
+									title="effects（由「状态效果」组件提供）">
+									<span class="c-label">状态效果:</span>
+									<span class="c-value">{{ statusCountText(c) }}</span>
+								</div>
+
+								<!-- play_sound -->
+								<div v-else-if="c.effectType === 'play_sound'" class="c-row">
+									<span class="c-label">播放的声音:</span>
+									<input class="c-input wide no-drag" type="text" v-model="c.sound" title="sound" spellcheck="false"
+										@mousedown.stop @click.stop />
+								</div>
+
+								<!-- teleport_randomly -->
+								<div v-else-if="c.effectType === 'teleport_randomly'" class="c-sub">
+									<div class="c-row">
+										<span class="c-label">传送半径:</span>
+										<input class="c-input no-drag" type="number" min="0" step="0.1" v-model.number="c.diameter"
+											title="diameter" @mousedown.stop @click.stop />
+									</div>
+									<div class="c-row">
+										<span class="c-label">传送粒子:</span>
+										<div class="switch no-drag" :class="{ on: c.directional_particles }" title="directional_particles"
+											@click.stop="c.directional_particles = !c.directional_particles">
+											<i></i>
+										</div>
+									</div>
+								</div>
+							</div>
+							<div class="c-footer">
+								<button class="btn-ghost no-drag" @mousedown.stop @click.stop="removeComponent(c)">删除</button>
+							</div>
+						</div>
+
+						<!-- 状态效果组件（可放多个，只能连接使用效果组件） -->
+						<div v-else-if="c.type === 'status_effect'" class="c-wrap">
+							<div class="c-body">
+								<div class="c-row">
+									<span class="c-label">粒子透明度:</span>
+									<div class="switch no-drag" :class="{ on: c.ambient }" title="ambient"
+										@click.stop="c.ambient = !c.ambient">
+										<i></i>
+									</div>
+								</div>
+								<div class="c-row">
+									<span class="c-label">等级效果:</span>
+									<input class="c-input no-drag" type="number" min="0" max="255" step="1" v-model.number="c.amplifier"
+										title="amplifier（0~255）" @mousedown.stop @click.stop />
+								</div>
+								<div class="c-row">
+									<span class="c-label">持续时间（刻）:</span>
+									<input class="c-input no-drag" type="number" min="-1" step="1" v-model.number="c.duration"
+										title="duration（整型，单位：刻，-1 表示无限）" @mousedown.stop @click.stop />
+								</div>
+								<div class="c-row">
+									<span class="c-label">显示图标:</span>
+									<div class="switch no-drag" :class="{ on: c.show_icon }" title="show_icon"
+										@click.stop="c.show_icon = !c.show_icon">
+										<i></i>
+									</div>
+								</div>
+								<div class="c-row">
+									<span class="c-label">显示粒子:</span>
+									<div class="switch no-drag" :class="{ on: c.show_particles }" title="show_particles"
+										@click.stop="c.show_particles = !c.show_particles">
+										<i></i>
+									</div>
+								</div>
+								<div class="c-row">
+									<span class="c-label">效果名称:</span>
+									<select class="c-select no-drag" v-model="c.effectId" :title="'id: ' + c.effectId"
+										@mousedown.stop @click.stop>
+										<option v-for="e in effectIds" :key="e.value" :value="e.value">{{ e.label }}</option>
+									</select>
+								</div>
+							</div>
+							<div class="c-footer">
+								<button class="btn-ghost no-drag" @mousedown.stop @click.stop="removeComponent(c)">删除</button>
+							</div>
+						</div>
+
+						<!-- 滑翔组件（没有属性，直接输出空对象） -->
+						<div v-else-if="c.type === 'glider'" class="c-wrap">
+							<div class="c-footer">
+								<button class="btn-ghost no-drag" @mousedown.stop @click.stop="removeComponent(c)">删除</button>
+							</div>
+						</div>
+
+						<!-- 工具组件 -->
+						<div v-else-if="c.type === 'tool'" class="c-wrap">
+							<div class="c-body">
+								<div class="c-row" title="default_mining_speed：没有规则匹配时使用的挖掘速度">
+									<span class="c-label">默认挖掘速度:</span>
+									<input class="c-input no-drag" type="number" min="0" step="0.1"
+										v-model.number="c.default_mining_speed" @mousedown.stop @click.stop />
+								</div>
+								<div class="c-row" title="damage_per_block：每破坏一个方块消耗的耐久">
+									<span class="c-label">每方块损耗:</span>
+									<input class="c-input no-drag" type="number" min="0" step="1"
+										v-model.number="c.damage_per_block" @mousedown.stop @click.stop />
+								</div>
+								<div class="c-row" title="can_destroy_blocks_in_creative：创造模式下能否破坏方块">
+									<span class="c-label">创造可破坏:</span>
+									<div class="switch no-drag" :class="{ on: c.can_destroy_blocks_in_creative }"
+										@click.stop="c.can_destroy_blocks_in_creative = !c.can_destroy_blocks_in_creative"><i></i></div>
+								</div>
+								<div class="c-row" title="rules：方块匹配规则，从上到下优先">
+									<span class="c-label">规则:</span>
+									<span class="c-hint">{{ (c.rules || []).length }} 条</span>
+								</div>
+								<div v-for="(r, ri) in (c.rules || [])" :key="ri" class="c-sub">
+									<div class="c-row">
+										<span class="c-label">第 {{ ri + 1 }} 条</span>
+										<button class="btn-mini no-drag" @mousedown.stop @click.stop="removeToolRule(c, ri)">删除</button>
+									</div>
+									<div class="c-row" title="blocks：方块ID、#方块标签，或用 [ ] 包起来的方块ID列表">
+										<span class="c-label">方块:</span>
+										<input class="c-input wide no-drag" type="text" v-model="r.blocks" spellcheck="false"
+											@mousedown.stop @click.stop />
+									</div>
+									<div class="c-row" title="speed：匹配时覆盖挖掘速度（留空则不输出）">
+										<span class="c-label">速度:</span>
+										<input class="c-input no-drag" type="number" min="0" step="0.1" v-model.number="r.speed"
+											@mousedown.stop @click.stop />
+									</div>
+									<div class="c-row" title="correct_for_drops：匹配时是否视为正确工具">
+										<span class="c-label">正确掉落:</span>
+										<div class="switch no-drag" :class="{ on: r.correct_for_drops }"
+											@click.stop="r.correct_for_drops = !r.correct_for_drops"><i></i></div>
+									</div>
+								</div>
+								<div class="c-addrow">
+									<button class="btn-add no-drag" title="新增一条规则" @mousedown.stop @click.stop="addToolRule(c)">＋</button>
+								</div>
+							</div>
+							<div class="c-footer">
+								<button class="btn-ghost no-drag" @mousedown.stop @click.stop="removeComponent(c)">删除</button>
+							</div>
+						</div>
+
+						<!-- 自定义数据组件：任意 SNBT 复合 -->
+						<div v-else-if="c.type === 'custom_data'" class="c-wrap">
+							<div class="c-body">
+								<div class="c-row" title="custom_data：任意自定义 NBT 数据，内容为 SNBT 复合对象">
+									<span class="c-label">SNBT 数据:</span>
+									<span class="c-hint">如 {foo:"bar",n:1}</span>
+								</div>
+								<textarea class="c-textarea no-drag" v-model="c.data" spellcheck="false"
+									placeholder='{foo:"bar",n:1}' @mousedown.stop @click.stop></textarea>
+							</div>
+							<div class="c-footer">
+								<button class="btn-ghost no-drag" @mousedown.stop @click.stop="removeComponent(c)">删除</button>
+							</div>
+						</div>
+
+						<!-- 数据组件（按 schema 渲染属性行；数组型组件每个条目一层） -->
+						<div v-else-if="isSchemaType(c.type)" class="c-wrap">
+							<div class="c-body">
+								<div v-for="(entry, ei) in entryList(c)" :key="ei" class="c-sub">
+
+									<!-- 第 2 层起：层号 + 删除本层 -->
+									<div v-if="ei > 0" class="c-row">
+										<span class="c-label">第 {{ ei + 1 }} 层</span>
+										<button class="btn-mini no-drag" @mousedown.stop @click.stop="removeEntry(c, ei)">删除</button>
+									</div>
+
+									<div v-for="(f, fi) in fieldsFor(c, entry)" :key="fi" class="c-sub">
+
+										<!-- 布尔 -->
+										<div v-if="f.kind === 'bool'" class="c-row" :title="f.title || f.key">
+											<span class="c-label">{{ f.label }}:</span>
+											<div class="switch no-drag" :class="{ on: entry[f.key] }" @click.stop="entry[f.key] = !entry[f.key]"><i></i></div>
+										</div>
+
+										<!-- 整型 -->
+										<div v-else-if="f.kind === 'int'" class="c-row" :title="f.title || f.key">
+											<span class="c-label">{{ f.label }}:</span>
+											<input class="c-input no-drag" type="number" step="1" :min="f.min" :max="f.max"
+												v-model.number="entry[f.key]" @mousedown.stop @click.stop />
+										</div>
+
+										<!-- 浮点 -->
+										<div v-else-if="f.kind === 'float'" class="c-row" :title="f.title || f.key">
+											<span class="c-label">{{ f.label }}:</span>
+											<input class="c-input no-drag" type="number" step="0.1" :min="f.min" :max="f.max"
+												v-model.number="entry[f.key]" @mousedown.stop @click.stop />
+										</div>
+
+										<!-- 字符串 -->
+										<div v-else-if="f.kind === 'string'" class="c-row" :title="f.title || f.key">
+											<span class="c-label">{{ f.label }}:</span>
+											<input class="c-input wide no-drag" type="text" v-model="entry[f.key]" spellcheck="false"
+												@mousedown.stop @click.stop />
+										</div>
+
+										<!-- 下拉选择 -->
+										<div v-else-if="f.kind === 'select'" class="c-row"
+											:title="(f.title || f.key) + '（当前：' + entry[f.key] + '）'">
+											<span class="c-label">{{ f.label }}:</span>
+											<select class="c-select no-drag" v-model="entry[f.key]" @change="onSelectChanged(entry, f)"
+												@mousedown.stop @click.stop>
+												<option v-for="o in selectOptions(f, entry)" :key="o.value" :value="o.value" :disabled="!!o.disabled">{{ o.label }}</option>
+											</select>
+										</div>
+
+										<!-- 留空（数组 / 复合，暂未实现或固定输出空值） -->
+										<div v-else-if="f.kind === 'empty'" class="c-row" :title="f.title || f.key">
+											<span class="c-label">{{ f.label }}:</span>
+											<span v-if="f.hint || f.omit" class="c-hint">{{ f.hint || '（暂未实现）' }}</span>
+										</div>
+
+										<!-- 定长数值数组（如坐标 / 速度 / 朝向角度） -->
+										<div v-else-if="f.kind === 'numbers'" class="c-sub">
+											<div class="c-row" :title="f.title || f.key">
+												<span class="c-label">{{ f.label }}:</span>
+												<span class="c-hint">{{ numberHint(f) }}</span>
+											</div>
+											<div v-for="(item, ni) in f.items" :key="ni" class="c-row"
+												:title="item.title || f.title || f.key">
+												<span class="c-label">{{ item.label }}:</span>
+												<input class="c-input no-drag" type="number" step="0.1" :min="item.min" :max="item.max"
+													v-model.number="entry[f.key][ni]" @mousedown.stop @click.stop />
+											</div>
+										</div>
+
+										<!-- 下拉数组（如骑乘实体）：可添加/删除多个实体类型 -->
+										<div v-else-if="f.kind === 'selectList'" class="c-sub">
+											<div v-for="(item, ii) in entry[f.key]" :key="ii" class="c-row" :title="f.title || f.key">
+												<span class="c-label">{{ f.itemLabel || f.label }}{{ ii + 1 }}:</span>
+												<select class="c-select mid no-drag" v-model="entry[f.key][ii]" @change="refreshSizesSoon"
+													@mousedown.stop @click.stop>
+													<option v-for="o in selectOptions(f)" :key="o.value" :value="o.value" :disabled="!!o.disabled">{{ o.label }}</option>
+												</select>
+												<button class="btn-mini no-drag" @mousedown.stop @click.stop="removeListItem(entry, f, ii)">删除</button>
+											</div>
+											<div v-if="!entry[f.key] || !entry[f.key].length" class="c-row" :title="f.title || f.key">
+												<span class="c-label">{{ f.label }}:</span>
+												<span class="c-hint">{{ f.hint || '（空列表）' }}</span>
+											</div>
+											<div class="c-addrow">
+												<button class="btn-add-text no-drag" title="添加一个实体" @mousedown.stop @click.stop="addListItem(entry, f)">添加</button>
+											</div>
+										</div>
+
+										<!-- 字符串数组（如计分板标签）：可添加/删除多条 -->
+										<div v-else-if="f.kind === 'strings'" class="c-sub">
+											<div v-for="(item, ii) in entry[f.key]" :key="ii" class="c-row" :title="f.title || f.key">
+												<span class="c-label">{{ f.itemLabel || f.label }}{{ ii + 1 }}:</span>
+												<input class="c-input mid no-drag" type="text" v-model="entry[f.key][ii]" spellcheck="false"
+													@mousedown.stop @click.stop />
+												<button class="btn-mini no-drag" @mousedown.stop @click.stop="removeListItem(entry, f, ii)">删除</button>
+											</div>
+											<div v-if="!entry[f.key] || !entry[f.key].length" class="c-row" :title="f.title || f.key">
+												<span class="c-label">{{ f.label }}:</span>
+												<span class="c-hint">{{ f.hint || '（空列表）' }}</span>
+											</div>
+											<div class="c-addrow">
+												<button class="btn-add-text no-drag" title="添加一个字符串" @mousedown.stop @click.stop="addListItem(entry, f)">添加</button>
+											</div>
+										</div>
+
+										<!-- 值来自子组件（如蜜蜂的 entity_data ← 通用实体） -->
+										<div v-else-if="f.kind === 'children'" class="c-row" :title="f.title || f.key">
+											<span class="c-label">{{ f.label }}:</span>
+											<span class="c-value">{{ childCountText(entry, f) }}</span>
+										</div>
+
+										<!-- 值来自多个子组件（如「指定破坏」的 blocks ← 多个「方块ID」组件）：一行一个 -->
+										<div v-else-if="f.kind === 'childrenList'" class="c-sub">
+											<div v-for="(kid, ki) in childrenOf(entry, f)" :key="kid.id" class="c-row"
+												:title="childRowTitle(kid, f)">
+												<span class="c-label">{{ f.itemLabel || f.label }}{{ ki + 1 }}:</span>
+												<span class="c-value">{{ childValueText(kid) }}</span>
+											</div>
+											<div v-if="!childrenOf(entry, f).length" class="c-row" :title="f.title || f.key">
+												<span class="c-label">{{ f.label }}:</span>
+												<span class="c-hint">{{ f.hint }}</span>
+											</div>
+										</div>
+
+										<!-- 一个属性有多种值类型：先用下拉切换值类型，再填值 -->
+										<div v-else-if="f.kind === 'union'">
+											<div class="c-row" :title="f.title || f.key">
+												<span class="c-label">值类型:</span>
+												<select class="c-select no-drag" v-model="entry[f.key + '__kind']"
+													@change="onUnionKindChange(entry, f)" @mousedown.stop @click.stop>
+													<option v-for="t in f.types" :key="t.value" :value="t.value">{{ t.label }}</option>
+												</select>
+											</div>
+											<div class="c-row"
+												:title="(f.title || f.key) + '（当前：' + entry[f.key] + '）'">
+												<span class="c-label">{{ f.label }}:</span>
+												<select v-if="unionEditor(entry, f) && unionEditor(entry, f).kind === 'select'"
+													class="c-select no-drag" v-model="entry[f.key]" @change="refreshSizesSoon"
+													@mousedown.stop @click.stop>
+													<option v-for="o in unionEditor(entry, f).options" :key="o.value" :value="o.value">{{ o.label }}</option>
+												</select>
+												<input v-else-if="unionEditor(entry, f) && unionEditor(entry, f).kind === 'string'"
+													class="c-input wide no-drag" type="text" v-model="entry[f.key]" spellcheck="false"
+													@mousedown.stop @click.stop />
+												<input v-else-if="unionEditor(entry, f) && unionEditor(entry, f).kind === 'int'"
+													class="c-input no-drag" type="number" step="1" v-model.number="entry[f.key]"
+													@mousedown.stop @click.stop />
+												<input v-else-if="unionEditor(entry, f) && unionEditor(entry, f).kind === 'float'"
+													class="c-input no-drag" type="number" step="0.1" v-model.number="entry[f.key]"
+													@mousedown.stop @click.stop />
+												<div v-else-if="unionEditor(entry, f) && unionEditor(entry, f).kind === 'bool'"
+													class="switch no-drag" :class="{ on: entry[f.key] }" @click.stop="entry[f.key] = !entry[f.key]"><i></i></div>
+												<span v-else class="c-hint">（暂未实现）</span>
+											</div>
+										</div>
+									</div>
+								</div>
+
+								<!-- 数组型组件：加一层 -->
+								<div v-if="isMultiEntry(c)" class="c-addrow">
+									<button class="btn-add no-drag" title="新增一层" @mousedown.stop @click.stop="addEntry(c)">＋</button>
+								</div>
+							</div>
+							<div class="c-footer">
+								<button class="btn-ghost no-drag" @mousedown.stop @click.stop="removeComponent(c)">删除</button>
+							</div>
+						</div>
+
+						<!-- 输出组件 -->
+						<div v-else class="c-wrap">
+							<div class="c-body output-body">
+								<pre class="out-area no-drag" :class="{ placeholder: !outputText }">{{ outputText || outputPlaceholder }}</pre>
+							</div>
+							<div class="c-footer output-footer">
+								<button class="btn-ghost no-drag" @mousedown.stop @click.stop="generate">生成并复制</button>
+								<button class="btn-ghost no-drag" @mousedown.stop @click.stop="openGiveDialog">give 命令</button>
+							</div>
+						</div>
+					</section>
+
+					<!-- 框选矩形 -->
+					<div v-if="marquee.active" class="marquee" :style="marqueeStyle"></div>
+				</div>
+			</main>
+
+			<!-- ==================== 右键菜单 ==================== -->
+			<div v-if="menu.visible" class="context-menu" ref="menu" :style="{ left: menu.x + 'px', top: menu.y + 'px' }"
+				@mousedown.stop @contextmenu.prevent>
+				<!-- 状态效果组件：只能连接 apply_effects / remove_effects 的使用效果组件 -->
+				<div v-if="menuComponent && menuComponent.type === 'status_effect'">
+					<div v-if="!eligibleEffectTargets.length" class="menu-item disabled">{{ statusMenuHint }}</div>
+					<div v-else>
+						<div v-if="isMenuTargetConnected" class="menu-item" @click="disconnectMenuTarget">断开与使用效果组件的连接</div>
+						<div v-for="t in eligibleEffectTargets" :key="t.id" class="menu-item" @click="connectTo(t)">
+							连接至 {{ effectTargetLabel(t) }}
+						</div>
+					</div>
+				</div>
+				<!-- 通用实体组件：只能连接蜜蜂组件 -->
+				<div v-else-if="menuComponent && menuComponent.type === 'generic_entity' && !beesComponent" class="menu-item disabled">
+					画布中还没有蜜蜂组件
+				</div>
+				<div v-else-if="menuComponent && menuComponent.type === 'generic_entity'">
+					<div v-if="isMenuTargetConnected" class="menu-item" @click="disconnectMenuTarget">断开与蜜蜂组件的连接</div>
+					<div v-else class="menu-item" @click="connectMenuTarget">连接至蜜蜂组件</div>
+				</div>
+				<!-- 使用效果组件：只能连接消耗组件 -->
+				<div v-else-if="menuComponent && menuComponent.type === 'effect' && !consumableComponent" class="menu-item disabled">
+					画布中还没有消耗组件
+				</div>
+				<div v-else-if="menuComponent && menuComponent.type === 'effect'">
+					<div v-if="isMenuTargetConnected" class="menu-item" @click="disconnectMenuTarget">断开与消耗组件的连接</div>
+					<div v-else class="menu-item" @click="connectMenuTarget">连接至消耗组件</div>
+				</div>
+				<!-- 方块ID组件：可以连接「指定破坏」或「指定放置」的 blocks（一个方块ID 只连一个父组件） -->
+				<div v-else-if="menuComponent && menuComponent.type === 'block_id' && !blockIdTargets.length" class="menu-item disabled">
+					画布中还没有指定破坏 / 指定放置组件
+				</div>
+				<div v-else-if="menuComponent && menuComponent.type === 'block_id'">
+					<div v-if="menuTargetParent" class="menu-item" @click="disconnectMenuTarget">
+						断开与{{ headerTitle(menuTargetParent) }}的连接
+					</div>
+					<div v-for="t in blockIdTargets" :key="t.id" class="menu-item" @click="connectTo(t)">
+						连接至{{ headerTitle(t) }}
+					</div>
+				</div>
+				<!-- 文本组件：可以连接「通用实体」的 CustomName，或「自定义名称」「默认名称」「物品介绍」 -->
+				<div v-else-if="menuComponent && menuComponent.type === 'text' && !textTargets.length" class="menu-item disabled"
+					title="可连接：通用实体（CustomName）/ 自定义名称 / 默认名称 / 物品介绍">
+					画布中还没有可连接的组件
+				</div>
+				<div v-else-if="menuComponent && menuComponent.type === 'text'">
+					<div v-if="menuTargetParent" class="menu-item" @click="disconnectMenuTarget">
+						断开与{{ headerTitle(menuTargetParent) }}的连接
+					</div>
+					<div v-for="t in textTargets" :key="t.id" class="menu-item" @click="connectTo(t)">
+						连接至{{ headerTitle(t) }}
+					</div>
+				</div>
+				<!-- 其它组件：连接输出组件 -->
+				<div v-else-if="menuComponent && menuComponent.type !== 'output'">
+					<div v-if="isMenuTargetConnected" class="menu-item" @click="disconnectMenuTarget">断开与输出组件的连接</div>
+					<div v-else class="menu-item" @click="connectMenuTarget">连接至输出组件</div>
+				</div>
+				<div v-else class="menu-item disabled">输出组件不可删除</div>
+
+				<!-- 删除该组件（输出组件除外） -->
+				<div v-if="menuComponent && menuComponent.type !== 'output'" class="menu-sep"></div>
+				<div v-if="menuComponent && menuComponent.type !== 'output'" class="menu-item danger" @click="removeMenuTarget">
+					{{ deleteMenuLabel }}
+				</div>
+			</div>
+
+			<!-- ==================== 画布缩放 + 保存/导入（右下角） ==================== -->
+			<div class="zoom-bar">
+				<span class="zoom-value">{{ zoomText }}</span>
+				<button class="zoom-btn" title="缩放回到 100% 并把输出组件摆到屏幕中间" @mousedown.stop @click.stop="resetView">重置</button>
+				<button class="zoom-btn" title="把画布上的组件保存为 json 文件" @mousedown.stop @click.stop="saveToFile">保存</button>
+				<button class="zoom-btn" title="从 json 文件导入组件（会覆盖当前画布）" @mousedown.stop @click.stop="pickFile">导入</button>
+				<button class="zoom-btn" title="粘贴物品 NBT / give 命令，导入为画布组件（会覆盖当前画布）" @mousedown.stop @click.stop="openNbtDialog">导入NBT</button>
+				<button class="zoom-btn" title="打开使用教程（新标签页）" @mousedown.stop @click.stop="openTutorial">使用教程</button>
+				<input ref="fileInput" class="hidden-file" type="file" accept=".json,application/json" @change="onImportFile" />
+			</div>
+
+			<!-- ==================== 弹窗 ==================== -->
+			<div v-if="dialog.visible" class="dialog-mask" @mousedown.self="closeDialog">
+				<div class="dialog">
+					<div class="dialog-title">{{ dialog.title }}</div>
+					<div class="dialog-text">{{ dialog.text }}</div>
+					<div class="dialog-actions">
+						<button class="btn-ghost" @click="closeDialog">知道了</button>
+					</div>
+				</div>
+			</div>
+
+			<!-- ==================== 导出 give 命令 ==================== -->
+			<div v-if="giveDialog.visible" class="dialog-mask" @mousedown.self="closeGiveDialog">
+				<div class="dialog dialog-wide">
+					<div class="dialog-title">导出 give 命令</div>
+					<div class="dialog-fields">
+						<label class="dialog-field">
+							<span class="dialog-field-label">玩家</span>
+							<input class="dialog-input" v-model="giveDialog.player" title="目标选择器，例如 @s / @p / 玩家名" />
+						</label>
+						<label class="dialog-field">
+							<span class="dialog-field-label">物品ID</span>
+							<input class="dialog-input" v-model="giveDialog.item" placeholder="minecraft:apple" title="物品的命名空间ID，不写命名空间时默认 minecraft:" />
+						</label>
+						<label class="dialog-field">
+							<span class="dialog-field-label">数量</span>
+							<input class="dialog-input" type="number" min="1" step="1" v-model.number="giveDialog.count" />
+						</label>
+					</div>
+					<pre class="dialog-preview">{{ giveCommandText }}</pre>
+					<div class="dialog-actions">
+						<button class="btn-ghost" @click="closeGiveDialog">关闭</button>
+						<button class="btn-ghost" @click="copyGiveCommand">复制命令</button>
+					</div>
+				</div>
+			</div>
+
+			<!-- ==================== 导入物品 NBT ==================== -->
+			<div v-if="nbtDialog.visible" class="dialog-mask" @mousedown.self="closeNbtDialog">
+				<div class="dialog dialog-wide">
+					<div class="dialog-title">导入物品 NBT</div>
+					<div class="dialog-text">粘贴物品 NBT（含 components 或直接是组件对象）、/give 命令或工具栏生成的组件列表，导入后会覆盖当前画布。</div>
+					<textarea class="dialog-textarea" v-model="nbtDialog.text" spellcheck="false"
+						placeholder='例如：{id:"minecraft:apple",count:1,components:{food:{nutrition:4,saturation:2.4}}}'></textarea>
+					<div v-if="nbtDialog.error" class="dialog-error">{{ nbtDialog.error }}</div>
+					<div class="dialog-actions">
+						<button class="btn-ghost" @click="closeNbtDialog">取消</button>
+						<button class="btn-ghost" @click="doNbtImport">导入</button>
+					</div>
+				</div>
+			</div>
+
+			<!-- ==================== 提示 ==================== -->
+			<div v-if="notice.visible" class="notice">{{ notice.text }}</div>
+
+		<!-- 启动自检：脚本出错/没挂载成功时给出提示，而不是显示未渲染的模板 -->
+		<script type="text/javascript">
+			window.__bootError = '';
+			window.addEventListener('error', function (ev) {
+				window.__bootError = (ev && ev.message) ? ev.message : '未知错误';
+			});
+			setTimeout(function () {
+				var app = document.getElementById('app');
+				if (app && app.hasAttribute('v-cloak')) {
+					var box = document.createElement('div');
+					box.className = 'boot-error';
+					box.textContent = '页面初始化失败：' + (window.__bootError || '脚本未执行完成') + '　（按 F12 打开控制台查看详细信息）';
+					document.body.appendChild(box);
+				}
+			}, 800);
+		</script>
+		<script src="js/app.js" type="text/javascript" charset="utf-8"></script>
+	</body>
+</html>
