@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>视频播放器</title>
+
+    <!-- ============================================================
+         填写同级 video 文件夹中的视频：['文件的名字', '显示的名字']
+         列表缩略图直接读取视频的第 1 帧，无需另外准备图片文件
+         例如 ['1.mp4', '13'] 对应 ./video/1.mp4
+         填写打包下载全部视频的 zip 地址后，「下载全部视频」按钮生效
+         ============================================================ -->
+    <script>
+        const videoSources = [
+            ['1.mp4', '13'],
+            ['2.mp4', '23']
+        ];
+        const allVideosZipUrl = ''; // 例如 'https://example.com/videos.zip'
+    </script>
+
+    <style>
+        /* ---------- 全局重置 & 扁平化基础 ---------- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, 'Segoe UI', Roboto, 'PingFang SC', sans-serif;
+            background: #f1f5f9;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            color: #0f172a;
+        }
+
+        .card {
+            max-width: 920px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 32px 36px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        /* ---------- 页头 ---------- */
+        .header {
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: -0.4px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header h1 .icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            background: #2563eb;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ---------- 按钮 ---------- */
+        .btn {
+            font: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            color: #1e293b;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            padding: 8px 16px;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
+        }
+
+        .btn:hover {
+            background: #eff6ff;
+            border-color: #2563eb;
+            color: #2563eb;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            border-color: #e2e8f0;
+            color: #64748b;
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn:disabled:hover {
+            background: transparent;
+            border-color: #e2e8f0;
+            color: #64748b;
+        }
+
+        .section-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* ---------- 视频列表 ---------- */
+        .section-head {
+            margin-top: 0;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .count {
+            background: #f1f5f9;
+            padding: 4px 14px;
+            border-radius: 100px;
+            font-size: 13px;
+            font-weight: 400;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+        }
+
+        .playlist {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .item {
+            width: 100%;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 16px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            color: #0f172a;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .item-main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .item .dl-btn {
+            flex-shrink: 0;
+            font-size: 12px;
+            text-decoration: none;
+            color: #64748b;
+            border: 1px solid #e2e8f0;
+            border-radius: 7px;
+            padding: 4px 10px;
+            white-space: nowrap;
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
+        }
+
+        .item .dl-btn:hover {
+            background: #eff6ff;
+            border-color: #2563eb;
+            color: #2563eb;
+        }
+
+        .item:hover {
+            background: #ffffff;
+            border-color: #2563eb;
+            color: #1d4ed8;
+        }
+
+        .item.active {
+            background: #eff6ff;
+            border-color: #2563eb;
+            color: #1d4ed8;
+        }
+
+        .item .idx {
+            flex-shrink: 0;
+            font-size: 12px;
+            font-variant-numeric: tabular-nums;
+            color: #94a3b8;
+        }
+
+        .item .thumb {
+            flex-shrink: 0;
+            width: 64px;
+            height: 36px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            background: #e2e8f0;
+            pointer-events: none;
+        }
+
+        .item .name {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 500;
+        }
+
+        .item .dur {
+            flex-shrink: 0;
+            font-size: 12px;
+            font-variant-numeric: tabular-nums;
+            color: #64748b;
+        }
+
+        /* ---------- 页脚 ---------- */
+        .footer {
+            margin-top: 24px;
+            padding-top: 18px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        /* ---------- 响应式 ---------- */
+        @media (max-width: 600px) {
+            body {
+                padding: 12px;
+                align-items: flex-start;
+            }
+
+            .card {
+                padding: 20px 16px;
+                border-radius: 16px;
+            }
+
+            .header h1 {
+                font-size: 20px;
+            }
+
+            .footer {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        /* ---------- 暗色模式 ---------- */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #0f172a;
+                color: #f1f5f9;
+            }
+
+            .card {
+                background: #1e293b;
+                border-color: #334155;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            }
+
+            .btn {
+                background: #273548;
+                border-color: #475569;
+                color: #e2e8f0;
+            }
+
+            .btn:hover {
+                background: #1e3a5f;
+                border-color: #60a5fa;
+                color: #93c5fd;
+            }
+
+            .btn:disabled:hover {
+                background: #273548;
+                border-color: #475569;
+                color: #e2e8f0;
+            }
+
+            .count {
+                background: #0f172a;
+                color: #cbd5e1;
+                border-color: #334155;
+            }
+
+            .item {
+                background: #273548;
+                border-color: #3b4a5f;
+                color: #f1f5f9;
+            }
+
+            .item:hover,
+            .item.active {
+                background: #334155;
+                border-color: #60a5fa;
+                color: #93c5fd;
+            }
+
+            .item .idx,
+            .item .dur {
+                color: #94a3b8;
+            }
+
+            .item .thumb {
+                border-color: #475569;
+                background: #334155;
+            }
+
+            .item .dl-btn {
+                color: #94a3b8;
+                border-color: #475569;
+            }
+
+            .item .dl-btn:hover {
+                background: #1e3a5f;
+                border-color: #60a5fa;
+                color: #93c5fd;
+            }
+
+            .footer {
+                border-top-color: #334155;
+                color: #94a3b8;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <!-- 页头 -->
+        <div class="header">
+            <h1>
+                <span class="icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                </span>
+                视频列表
+            </h1>
+        </div>
+
+        <!-- 视频列表 -->
+        <div class="section-head">
+            <span>播放列表</span>
+            <div class="section-actions">
+                <span class="count" id="count">共 0 个视频</span>
+                <button class="btn btn-ghost" id="randomBtn" type="button" title="随机选择一个视频在新标签页播放">随机播放</button>
+                <button class="btn btn-ghost" id="zipBtn" type="button" title="下载打包的全部视频">下载全部视频</button>
+            </div>
+        </div>
+        <div class="playlist" id="playlist"></div>
+
+        <!-- 页脚 -->
+        <div class="footer">
+            <span>video 文件夹 · 点击视频在新标签页打开</span>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const playlistEl = document.getElementById('playlist');
+            const countEl = document.getElementById('count');
+            const randomBtn = document.getElementById('randomBtn');
+            const zipBtn = document.getElementById('zipBtn');
+
+            const items = [];
+            let currentIndex = -1;
+
+            function fileNameOf(src, fallback) {
+                try {
+                    return decodeURIComponent(src.split(/[?#]/)[0].split('/').pop()) || fallback;
+                } catch (_) {
+                    return fallback;
+                }
+            }
+
+            function isPlayableUrl(raw, allowLocal) {
+                try {
+                    const u = new URL(raw, location.href);
+                    if (u.protocol === 'http:' || u.protocol === 'https:' || u.protocol === 'blob:') return true;
+                    return allowLocal === true && u.protocol === 'file:';
+                } catch (_) {
+                    return false;
+                }
+            }
+
+            function formatTime(sec) {
+                if (!Number.isFinite(sec) || sec < 0) return '--:--';
+                const total = Math.round(sec);
+                const h = Math.floor(total / 3600);
+                const m = Math.floor((total % 3600) / 60);
+                const s = total % 60;
+                const mm = String(m).padStart(2, '0');
+                const ss = String(s).padStart(2, '0');
+                return h > 0 ? h + ':' + mm + ':' + ss : mm + ':' + ss;
+            }
+
+            // 从视频文件读取第 1 帧绘制到缩略图 canvas 并读取时长，随后释放视频流
+            function grabFirstFrame(src, canvas, onMeta) {
+                const probe = document.createElement('video');
+                probe.muted = true;
+                probe.playsInline = true;
+                probe.preload = 'auto';
+                probe.style.display = 'none';
+                document.body.appendChild(probe);
+
+                let done = false;
+                let duration = 0;
+                function release() {
+                    if (done) return;
+                    done = true;
+                    probe.removeAttribute('src');
+                    probe.load();
+                    probe.remove();
+                }
+
+                probe.addEventListener('loadedmetadata', () => {
+                    if (Number.isFinite(probe.duration)) duration = probe.duration;
+                }, { once: true });
+
+                probe.addEventListener('loadeddata', () => {
+                    if (!done && canvas.isConnected) {
+                        try {
+                            const ctx = canvas.getContext('2d');
+                            if (ctx) {
+                                ctx.drawImage(probe, 0, 0, canvas.width, canvas.height);
+                                canvas.hidden = false;
+                            }
+                        } catch (_) {
+                            canvas.remove();
+                        }
+                    }
+                    if (!done && onMeta) onMeta(duration || probe.duration || 0);
+                    release();
+                }, { once: true });
+
+                probe.addEventListener('error', () => {
+                    if (done) return;
+                    canvas.remove();
+                    if (onMeta) onMeta(0);
+                    release();
+                }, { once: true });
+
+                probe.src = src;
+            }
+
+            function render() {
+                playlistEl.textContent = '';
+                items.forEach((item, i) => {
+                    const row = document.createElement('div');
+                    row.className = 'item' + (i === currentIndex ? ' active' : '');
+
+                    const main = document.createElement('a');
+                    main.className = 'item-main';
+                    main.href = item.src;
+                    main.target = '_blank';
+                    main.rel = 'noopener noreferrer';
+                    main.addEventListener('click', () => setCurrent(i));
+
+                    const idx = document.createElement('span');
+                    idx.className = 'idx';
+                    idx.textContent = String(i + 1).padStart(2, '0');
+
+                    // 直接读取视频文件的第 1 帧画到 canvas（不依赖任何图片文件）
+                    const thumb = document.createElement('canvas');
+                    thumb.className = 'thumb';
+                    thumb.width = 160;
+                    thumb.height = 90;
+                    thumb.hidden = true;
+                    thumb.setAttribute('aria-hidden', 'true');
+
+                    const name = document.createElement('span');
+                    name.className = 'name';
+                    name.textContent = item.name;
+                    name.title = item.name;
+
+                    const dur = document.createElement('span');
+                    dur.className = 'dur';
+                    dur.textContent = '--:--';
+
+                    grabFirstFrame(item.src, thumb, seconds => {
+                        if (seconds > 0) dur.textContent = formatTime(seconds);
+                        else dur.remove();
+                    });
+
+                    // 每个视频右侧独立的下载按钮
+                    const dl = document.createElement('a');
+                    dl.className = 'dl-btn';
+                    dl.href = item.src;
+                    dl.download = fileNameOf(item.src, item.name);
+                    dl.rel = 'noopener noreferrer';
+                    dl.textContent = '下载';
+                    dl.title = '下载 ' + item.name;
+
+                    main.append(idx, thumb, name, dur);
+                    row.append(main, dl);
+                    playlistEl.appendChild(row);
+                });
+                countEl.textContent = '共 ' + items.length + ' 个视频';
+            }
+
+            function setCurrent(index) {
+                currentIndex = index;
+                playlistEl.querySelectorAll('.item').forEach((el, k) => {
+                    el.classList.toggle('active', k === index);
+                });
+            }
+
+            // 随机选择一个视频并在新标签页播放
+            randomBtn.addEventListener('click', () => {
+                if (items.length === 0) return;
+                let idx = Math.floor(Math.random() * items.length);
+                if (items.length > 1 && idx === currentIndex) {
+                    idx = (idx + 1 + Math.floor(Math.random() * (items.length - 1))) % items.length;
+                }
+                setCurrent(idx);
+                const link = document.createElement('a');
+                link.href = items[idx].src;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+            });
+
+            // 下载打包的全部视频（zip 链接在顶部 allVideosZipUrl 填写）
+            const zipUrl = typeof allVideosZipUrl === 'string' ? allVideosZipUrl.trim() : '';
+            if (!/^https?:\/\//i.test(zipUrl)) {
+                zipBtn.disabled = true;
+                zipBtn.title = '请先在页面顶部填写 allVideosZipUrl（https://.../xxx.zip）';
+            }
+            zipBtn.addEventListener('click', () => {
+                if (!/^https?:\/\//i.test(zipUrl)) return;
+                const link = document.createElement('a');
+                link.href = zipUrl;
+                link.download = fileNameOf(zipUrl, 'videos.zip');
+                link.rel = 'noopener noreferrer';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+            });
+
+            // 载入同级 video 文件夹中的视频：['文件的名字', '显示的名字']
+            const VIDEO_DIR = 'video/';
+            if (typeof videoSources !== 'undefined' && Array.isArray(videoSources)) {
+                videoSources.forEach(entry => {
+                    if (!Array.isArray(entry) || entry.length === 0) return;
+                    const fileName = entry[0];
+                    const displayName = entry[1];
+                    if (!fileName || typeof fileName !== 'string') return;
+
+                    // 完整网址直接使用；文件名一律指向同级 video 文件夹
+                    const isAbsolute = /^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(fileName);
+                    const src = isAbsolute
+                        ? fileName
+                        : VIDEO_DIR + fileName.replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');
+                    if (!isPlayableUrl(src, true)) return;
+
+                    const name = displayName || fileName.split('/').pop();
+                    items.push({ name: name, src: src });
+                });
+            }
+
+            render();
+            if (items.length > 0) setCurrent(0);
+        })();
+    </script>
+
+</body>
+</html>
