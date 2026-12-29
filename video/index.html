@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>观看须知</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f1f5f9;
+            color: #0f172a;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+            line-height: 1.6;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 640px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 28px;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header h1 .icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            background: #2563eb;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 只读文本框（结构化行，可在指定行右侧放小勾选框） */
+        .notice {
+            width: 100%;
+            height: 190px;
+            overflow-y: auto;
+            font: inherit;
+            font-size: 14px;
+            line-height: 1.8;
+            color: #334155;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px 16px;
+            user-select: text;
+        }
+
+        .notice-title {
+            margin-bottom: 8px;
+        }
+
+        .notice-line {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .notice-line .line-text {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .notice-line .mini-check {
+            flex-shrink: 0;
+            width: 15px;
+            height: 15px;
+            margin-top: 5px;
+            accent-color: #2563eb;
+            cursor: pointer;
+        }
+
+        /* 勾选框 */
+        .agree-row {
+            margin-top: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            color: #334155;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .agree-row input {
+            width: 17px;
+            height: 17px;
+            accent-color: #2563eb;
+            cursor: pointer;
+        }
+
+        .agree-row.is-locked {
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .agree-row.is-locked input {
+            cursor: not-allowed;
+        }
+
+        /* 按钮 */
+        .btn {
+            margin-top: 20px;
+            width: 100%;
+            font: inherit;
+            font-size: 15px;
+            font-weight: 500;
+            padding: 11px 18px;
+            border-radius: 10px;
+            border: 1px solid #2563eb;
+            background: #2563eb;
+            color: #ffffff;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+        }
+
+        .btn:active:not(:disabled) {
+            transform: scale(0.99);
+        }
+
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 12px;
+                align-items: flex-start;
+            }
+
+            .card {
+                padding: 20px 16px;
+            }
+        }
+
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #0f172a;
+                color: #f1f5f9;
+            }
+
+            .card {
+                background: #1e293b;
+                border-color: #334155;
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            }
+
+            .notice {
+                background: #273548;
+                border-color: #3b4a5f;
+                color: #cbd5e1;
+            }
+
+            .notice:focus {
+                border-color: #60a5fa;
+            }
+
+            .agree-row {
+                color: #cbd5e1;
+            }
+
+            .agree-row.is-locked {
+                color: #64748b;
+            }
+
+            .btn:disabled {
+                background: #273548;
+                border-color: #475569;
+                color: #94a3b8;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div class="header">
+            <h1>
+                <span class="icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                </span>
+                观看须知
+            </h1>
+        </div>
+
+        <!-- 只读文本框：文字不可编辑，第 3、4 条右侧各有一个小勾选框 -->
+        <div class="notice" role="textbox" aria-readonly="true" aria-label="须知内容">
+            <div class="notice-title">请仔细阅读以下内容：</div>
+            <div class="notice-line">
+                <span class="line-text">1. 视频可能包含引人不适内容，包括但不限制于：色情、恐怖、暴力等未成年人不宜内容。</span>
+                <input class="mini-check" type="checkbox" aria-label="第 1 条确认" />
+            </div>
+            <div class="notice-line">
+                <span class="line-text">2. 视频文件仅用于个人观看，请勿用于其他用途。</span>
+                <input class="mini-check" type="checkbox" aria-label="第 2 条确认" />
+            </div>
+            <div class="notice-line">
+                <span class="line-text">3. 视频纯属虚构，如有雷霆，纯属巧合。</span>
+                <input class="mini-check" type="checkbox" aria-label="第 3 条确认" />
+            </div>
+            <div class="notice-line">
+                <span class="line-text">4. 我是真人，且已满十八周岁。</span>
+                <input class="mini-check" type="checkbox" aria-label="第 4 条确认" />
+            </div>
+        </div>
+
+        <label class="agree-row">
+            <input type="checkbox" id="agree" />
+            <span>我已阅读并同意以上须知</span>
+        </label>
+
+        <button class="btn" id="enterBtn" type="button" disabled>进入视频列表</button>
+    </div>
+
+    <script>
+        // 跳转地址：.\..\video.html（Web 标准写法 ./../video.html）
+        const TARGET_URL = './../video.html';
+
+        const agree = document.getElementById('agree');
+        const agreeRow = document.querySelector('.agree-row');
+        const enterBtn = document.getElementById('enterBtn');
+        const miniChecks = Array.from(document.querySelectorAll('.mini-check'));
+
+        // 两个小勾选框全部勾选后，才允许勾选「我已阅读并同意以上须知」
+        function syncAgree() {
+            const allChecked = miniChecks.every(c => c.checked);
+            if (!allChecked) agree.checked = false;
+            agree.disabled = !allChecked;
+            agreeRow.classList.toggle('is-locked', !allChecked);
+            enterBtn.disabled = !agree.checked;
+        }
+
+        miniChecks.forEach(c => c.addEventListener('change', syncAgree));
+
+        agree.addEventListener('change', () => {
+            enterBtn.disabled = !agree.checked;
+        });
+
+        syncAgree();
+
+        enterBtn.addEventListener('click', () => {
+            if (!agree.checked) return;
+            window.location.href = TARGET_URL;
+        });
+    </script>
+
+</body>
+</html>
