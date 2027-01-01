@@ -1,0 +1,245 @@
+<!doctype html><html>
+<!-- Mirrored from https://4mv7af9mr4paf.doubao.link/app/src/runtime/page/not-found by HTTrack Website Copier/3.x [XR&CO], Fri, 01 Jan 2027 12:36:11 GMT -->
+<!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=utf-8" /><!-- /Added by HTTrack -->
+<head><meta charset="UTF-8"/><meta name="release-version" content="1.0.0.2814"/><title>欢迎登录</title><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no"/><link href="../../../../../lf3-static.bytednsdoc.com/obj/eden-cn/LMfspH/ljhwZthlaukjlkulzlp/logo/miaodalogo.svg" rel="shortcut icon"/><link rel="stylesheet" href="../../../../../sf3-scmcdn-cn.feishucdn.com/obj/feishu-static/apaas/ai/force_ac/1.0.0.2814/main.dfb08bd1a52d1804.css"/><script src="../../../../../sf3-scmcdn-cn.feishucdn.com/obj/unpkg/apaas-base/slardar-sdk/0.0.7/dist/index.min.js" crossorigin="anonymous"></script></head><body><div id="root"></div></body><script>// 飞书身份注入。占位符由 page_server 运行期替换。
+  // 改这里之前请先读 docs/plans/2026-08-07-ac-window-user-injection/plan.md，四条约束都有代价：
+  //   1. 本 script 块必须独占（不得与下方全局合并），且必须排在 init-slardar / init-tea 之前；
+  //   2. 归一必须逐句读 property，不能内联字面量比较、不能先存局部 const（会被 minifier 折叠）；
+  //   3. 空串也要归一——它会被 SDK 透传并覆盖掉匿名 UUID，详见 plan 的 Decision-009；
+  //   4. 注释里不能字面写出占位符或 EJS 语法，会被 page_server / compile-ejs-loader 吃掉。
+  window.user = {
+    id: '',
+    tenantId: '',
+    loginSource: '',
+  };
+
+  // 只有纯数字才当作身份，其余（渲染残留、空串）一律落 undefined。
+  if (!/^\d+$/.test(window.user.id)) {
+    window.user.id = undefined;
+  }
+  if (!/^\d+$/.test(window.user.tenantId)) {
+    window.user.tenantId = undefined;
+  }
+  // 登录来源是字符串枚举：空串、非字符串、未替换的渲染残留（值里带双大括号）都归一掉，
+  // 具体来源值由消费方按协议判断，模板不做枚举白名单，避免新增来源时还要改模板重新发布。
+  // 注意：检测双大括号只能用转义正则字面量，裸写双大括号字符串会被 page_server 的 Nunjucks
+  // 当成变量块开头，整页模板解析直接失败（2026-11 force_ac no-permission 渲染事故）。
+  if (
+    typeof window.user.loginSource !== 'string' ||
+    window.user.loginSource === '' ||
+    /\{\{/.test(window.user.loginSource)
+  ) {
+    window.user.loginSource = undefined;
+  }</script><script>window.scmInfo = {
+    branch: 'release_2026-12-30_from_master',
+    version: '1.0.0.2814',
+  };
+  window.cdnBase = 'https://sf3-scmcdn-cn.feishucdn.com/obj/feishu-static';
+  window.ENVIRONMENT = 'online';
+  window.domainConfig = {
+    slardarBid: 'apaas_miaoda',
+    slardarCdn: 'https://lf3-short.ibytedapm.com/slardar/fe/sdk-web/browser.cn.js',
+  };
+  window.miaodaMainHost = 'https://miaoda.feishu.cn/';
+  window.miaodaPreviewHost = 'https://aiforce.run/';
+  window.miaodaRuntimeHost = 'https://aiforce.cloud/';</script><script>window.brand = 'feishu';</script><script>window.defaultLocale = 'zh-CN';
+  window.domainConfig = Object.assign(window.domainConfig || {}, {
+    region: 'cn',
+    unpkgCdnBase: 'https://sf3-scmcdn-cn.feishucdn.com/obj/unpkg',
+    larkInternalApi: 'https://internal-api-lark-api.feishu.cn',
+    slardarBid: 'apaas_miaoda',
+    slardarCdn: 'https://lf3-short.ibytedapm.com/slardar/fe/sdk-web/browser.cn.js',
+    teaAppId: '788827',
+    teaChannel: 'cn',
+    teaChannelDomain: 'https://mcs-bd.feishu.cn',
+    teaCdn: 'https://lf3-cdn-tos.bytescm.com/obj/static/log-sdk/collect/5.1/collect.js',
+  });
+  (function (config) {
+    var rules = {
+      region: /^[a-z]+$/,
+      unpkgCdnBase: /^https:\/\/[^\s"'<>]+$/,
+      larkInternalApi: /^(?:https?:\/\/)?[a-z\d.-]+(?::\d+)?\/?$/i,
+      slardarBid: /^[\w-]+$/,
+      slardarCdn: /^https:\/\/[^\s"'<>]+$/,
+      teaAppId: /^\d+$/,
+      teaChannel: /^[a-z_]+$/,
+      teaCdn: /^https:\/\/[^\s"'<>]+$/,
+    };
+    Object.keys(rules).forEach(function (key) {
+      if (!rules[key].test(String(config[key] || ''))) delete config[key];
+    });
+    // 只清理缺省值和未替换占位符，保留 page_server 下发的链接。
+    if (!config.teaChannelDomain || config.teaChannelDomain[0] === '{') {
+      delete config.teaChannelDomain;
+    }
+  })(window.domainConfig);</script><script>(function registerSlardarInitializer() {
+    window.initAppAcSlardar = function initAppAcSlardar() {
+      const shouldInit =
+        !window.__appAcSlardarInitialized &&
+        !window.__appAcSlardarInitializing &&
+        window.aPaaSSlardarSDK &&
+        window.ENVIRONMENT !== 'local';
+      if (!shouldInit) return;
+
+      window.__appAcSlardarInitializing = true;
+      const deployConfig = window.domainConfig || {};
+      const markSlardarReady = () => {
+        if (window.__appAcSlardarInitialized) return;
+
+        window.__appAcSlardarInitialized = true;
+        window.__appAcSlardarInitializing = false;
+        window.dispatchEvent(new Event('apaas-slardar-ready'));
+      };
+      const redactRuntimeErrorMessage = (event) => {
+        const rawUrl = event?.common?.url;
+        if (typeof rawUrl !== 'string') return event;
+
+        try {
+          const url = new URL(rawUrl, window.location.href);
+          if (!/^\/(?:app|spark\/faas)\/[^/]+\/runtime\/page\/error\/?$/.test(url.pathname)) {
+            return event;
+          }
+
+          url.searchParams.delete('message');
+          event.common = { ...event.common, url: url.href };
+        } catch {
+          return event;
+        }
+
+        return event;
+      };
+
+      const initialization = window.aPaaSSlardarSDK.init({
+        initConfig: {
+          bid: /^[\w-]+$/.test(deployConfig.slardarBid || '') ? deployConfig.slardarBid : 'apaas_miaoda',
+          cdn: /^https:\/\/[^\s"'<>]+$/.test(deployConfig.slardarCdn || '') ? deployConfig.slardarCdn : undefined,
+          env: window.ENVIRONMENT,
+          release: window.scmInfo?.version ?? '',
+          userId: window.user?.id,
+          plugins: {
+            jsError: {
+              ignoreErrors: [/FILE_ERROR_NO_SPACE/],
+            },
+          },
+        },
+        initContext: {
+          app: 'app-ac',
+          deploy_region: deployConfig.region,
+          scmVersion: window.scmInfo?.version ?? '',
+          scmBranch: window.scmInfo?.branch ?? '',
+        },
+        // 0.0.7 的 init 只插入真实 SDK 脚本；由本模板在注册 start 监听后显式启动。
+        shouldStart: false,
+      });
+      window.aPaaSSlardarSDK.instance('on', 'beforeBuild', redactRuntimeErrorMessage);
+      window.aPaaSSlardarSDK.instance('on', 'start', markSlardarReady);
+      window.aPaaSSlardarSDK.instance('start');
+      Promise.resolve(initialization).catch(() => {
+        if (!window.__appAcSlardarInitialized) {
+          window.__appAcSlardarInitializing = false;
+        }
+      });
+    };
+
+    window.initAppAcSlardar();
+  })();</script><script>(function () {
+    var config = window.domainConfig = window.domainConfig || {};
+    var resolved = (function resolveLarkApiConfig(context = {}) {
+  function readEndpoint(value) {
+    if (typeof value !== 'string' || !value.trim() || /[{}<>"'\s]/.test(value.trim())) return;
+    try {
+      const text = value.trim();
+      const url = new URL(text.includes('://') ? text : `https://${text}`);
+      if (
+        !['http:', 'https:'].includes(url.protocol) ||
+        !url.hostname ||
+        url.username ||
+        url.password ||
+        (url.pathname && url.pathname !== '/') ||
+        url.search ||
+        url.hash
+      )
+        return;
+      return { domain: url.host, origin: url.origin };
+    } catch {
+      return;
+    }
+  }
+
+  // Preserve the existing same-origin transport for chips SDKs that opt into it.
+  if (context.preferHostProxy && context.sceneChips) {
+    const proxy = readEndpoint(context.origin || context.requestHost);
+    if (proxy) return { ...proxy, configured: false };
+  }
+  const configured = readEndpoint(context.configuredDomain) || readEndpoint(context.mockDomain);
+  if (configured) return { ...configured, configured: true };
+
+  const host = (context.host || '').toLowerCase().split(':')[0];
+  if (!context.legacyBrand && host.endsWith('.larkoffice.com')) {
+    return {
+      domain: 'internal-api-lark-api.larkoffice.com',
+      origin: 'https://internal-api-lark-api.larkoffice.com',
+      configured: false,
+    };
+  }
+  const environment = String(context.environment || '').toUpperCase();
+  const brand = context.legacyBrand || (context.brand === 'lark' ? 'lark' : 'feishu');
+  const suffixes = {
+    feishu: { ONLINE: 'feishu.cn', PRE: 'feishu-pre.cn', BOE: 'feishu-boe.cn' },
+    lark: { ONLINE: 'larksuite.com', PRE: 'larksuite-pre.com', BOE: 'larksuite-boe.com' },
+  };
+  const suffix = suffixes[brand][environment] || suffixes[brand].BOE;
+  const domain = brand === 'lark' ? `internal-api-lark-api-jp.${suffix}` : `internal-api-lark-api.${suffix}`;
+  return { domain, origin: `https://${domain}`, configured: false };
+})({
+      configuredDomain: config.larkInternalApi,
+      mockDomain: "",
+      environment: "",
+      brand: window.brand,
+      host: location.hostname
+    });
+    // Temporary Lark mock until page_server provides this field. Explicit values win.
+    if (resolved.configured || window.brand === 'lark') config.larkInternalApi = resolved.domain;
+    else delete config.larkInternalApi;
+    // Pre-React policy bootstrap consumes the result of the same resolver.
+    window.__MIAODA_LARK_API_CONFIG__ = resolved;
+  })();</script><script>(function (win, export_obj) {
+    win['LogAnalyticsObject'] = export_obj;
+    if (!win[export_obj]) {
+      function _collect() {
+        _collect.q.push(arguments);
+      }
+      _collect.q = _collect.q || [];
+      win[export_obj] = _collect;
+    }
+    win[export_obj].l = +new Date();
+  })(window, 'collectEvent');</script><script data-tea-app-id="788827" data-tea-channel="cn" data-tea-cdn="../../../../../lf3-cdn-tos.bytescm.com/obj/static/log-sdk/collect/5.1/collect.js">(function initTea() {
+    const deployConfig = window.domainConfig || {};
+    const script = document.currentScript;
+    // 本地开发不经 page_server，保留 EJS 环境配置；生产缺失或未替换的值不传给 SDK。
+    const appId = deployConfig.teaAppId || script.getAttribute('data-tea-app-id');
+    const channel = deployConfig.teaChannel || script.getAttribute('data-tea-channel');
+    const cdn = deployConfig.teaCdn || script.getAttribute('data-tea-cdn');
+    const teaChannel = /^[a-z_]+$/.test(channel || '') ? channel : undefined;
+    const teaChannelDomain = deployConfig.teaChannelDomain;
+    window.collectEvent('init', {
+      app_id: /^\d+$/.test(appId || '') ? Number(appId) : 788827,
+      channel: teaChannel || 'cn',
+      channel_domain: teaChannelDomain || (teaChannel ? undefined : 'https://mcs.zijieapi.com'),
+    });
+    window.collectEvent('config', {
+      user_unique_id: window.user?.id || '',
+      _staging_flag: window.ENVIRONMENT === 'local' ? 1 : 0,
+    });
+    window.collectEvent('start');
+
+    const sdk = document.createElement('script');
+    sdk.async = true;
+    sdk.crossOrigin = 'anonymous';
+    sdk.src = /^https:\/\/[^\s"'<>]+$/.test(cdn || '')
+      ? cdn
+      : 'https://lf-static.applogcdn.com/obj/applog-sdk-static/log-sdk/collect/5/collect.js';
+    document.head.appendChild(sdk);
+  })();</script><script src="../../../../../sf3-scmcdn-cn.feishucdn.com/obj/feishu-static/apaas/ai/force_ac/1.0.0.2814/main.6e7daaeebb3918d9.js" defer="defer"></script>
+<!-- Mirrored from https://4mv7af9mr4paf.doubao.link/app/src/runtime/page/not-found by HTTrack Website Copier/3.x [XR&CO], Fri, 01 Jan 2027 12:36:12 GMT -->
+</html>
