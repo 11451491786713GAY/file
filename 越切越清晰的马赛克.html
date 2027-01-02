@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<!-- Mirrored from https://kiru-mosaic.pages.dev/ by HTTrack Website Copier/3.x [XR&CO], Sat, 02 Jan 2027 05:00:59 GMT -->
+<!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=utf-8" /><!-- /Added by HTTrack -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>切るたび見えるモザイク</title>
+<meta name="description" content="包丁で切るたびにモザイクの解像度が上がって、元の絵が見えてくるおもちゃ。自分の画像も読み込める。">
+<meta property="og:title" content="切るたび見えるモザイク">
+<meta property="og:description" content="包丁で切るたびにモザイクの解像度が上がって、元の絵が見えてくるおもちゃ。自分の画像も読み込める。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="index.html">
+<meta property="og:image" content="og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="切るたび見えるモザイク">
+<meta name="twitter:description" content="包丁で切るたびにモザイクの解像度が上がって、元の絵が見えてくるおもちゃ。自分の画像も読み込める。">
+<meta name="twitter:image" content="og.jpg">
+<style>
+:root{color-scheme:light;--ink:#46301f;--wood:#e6cda6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;background:var(--wood)}
+body{position:fixed;inset:0;color:var(--ink);
+  font:500 14px/1.5 "Hiragino Maru Gothic ProN","ヒラギノ丸ゴ ProN W4","Zen Maru Gothic","Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#scene{position:absolute;inset:-4%;will-change:transform}
+#cut{cursor:pointer;outline:none}
+#hint{transition:opacity .3s}
+#langWrap{position:relative;display:flex;justify-content:center;margin-top:6px;pointer-events:none}
+#langBtn{pointer-events:auto;min-height:34px;padding:0 12px;border-radius:999px;font-size:17px;line-height:1;display:flex;align-items:center;gap:5px}
+#langBtn .chev{font-size:11px;opacity:.65}
+#langMenu{pointer-events:auto;position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:5;
+  display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px;border-radius:18px;
+  width:min(340px,calc(100vw - 24px));max-height:min(62vh,480px);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;
+  background:linear-gradient(160deg,#fffaf0,#f6e9d3);box-shadow:inset 1px 1px 2px #fff,0 3px 0 #cfb085,4px 14px 30px #6b452066;text-align:start}
+#langMenu[hidden]{display:none}
+#langMenu button{min-height:42px;min-width:0;padding:0 10px;border-radius:12px;font-size:14px;font-weight:600;text-align:start;white-space:normal;
+  display:flex;align-items:center;gap:8px;box-shadow:none;background:transparent}
+#langMenu button .fl{font-size:19px;line-height:1;flex:none}
+#langMenu button[aria-checked=true]{background:linear-gradient(160deg,#ec7a61,#d9593f);color:#fff8ef}
+@media (min-width:860px),(max-height:520px){#langWrap{justify-content:flex-start}#langMenu{left:0;transform:none}}
+nav{flex-wrap:wrap}
+#hint.off{opacity:0}
+#cut:focus-visible{box-shadow:inset 0 0 0 3px #46301f88}
+header{position:absolute;left:20px;right:20px;top:14px;pointer-events:none;text-align:center}
+header p{margin:0;font-size:15px}
+nav{position:absolute;left:16px;right:16px;bottom:64px;display:flex;justify-content:center;gap:12px;pointer-events:none}
+button{pointer-events:auto;touch-action:manipulation;appearance:none;border:0;cursor:pointer;min-height:46px;padding:0 22px;border-radius:15px;
+  font:inherit;font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap;
+  background:linear-gradient(160deg,#fffaf0,#f3e4cb);
+  box-shadow:inset 1px 1px 2px #fff,inset -1px -2px 3px #c9a97855,0 3px 0 #cfb085,2px 7px 12px #6b45204d;
+  transition:transform .12s,box-shadow .12s,opacity .25s}
+#again{color:#fff8ef;background:linear-gradient(160deg,#ec7a61,#d9593f);
+  box-shadow:inset 1px 1px 2px #ffc4b3,inset -1px -2px 3px #a9391f66,0 3px 0 #a94029,2px 7px 12px #6b45204d}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#snd{padding:0;width:48px;display:grid;place-items:center}
+#snd .off,#snd[aria-pressed=false] .on{display:none}#snd[aria-pressed=false] .off{display:inline}
+#words,#snd,#hide{padding:0;width:48px;flex:none}
+#hide{display:grid;place-items:center}
+nav{transition:opacity .3s,visibility .3s}
+.bare nav{opacity:0;visibility:hidden}.bare nav button{pointer-events:none}
+.bare header{visibility:hidden}
+#tip{position:absolute;left:16px;right:16px;bottom:126px;margin:0;text-align:center;font-size:15px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .3s}
+#tip span{display:inline-block;padding:7px 16px;border-radius:14px;background:#fffaf0e6}
+#tip.on{opacity:1}
+#cap{position:absolute;margin:0;transform:translate(-50%,-50%);width:max-content;text-align:center;white-space:pre;line-height:1.35;font-weight:700;
+  color:#fff;text-shadow:0 0 .06em #3a1808,0 .04em .14em #2a1005cc,0 .06em .5em #2a1005b3;pointer-events:none;opacity:0;transition:opacity .3s}
+#cap.on{opacity:1;transition:opacity 2.5s ease-in-out .3s}   /* 完成後のフェードイン: 2.5秒 */
+#panel{position:absolute;z-index:2;top:14px;left:50%;transform:translateX(-50%);width:min(360px,calc(100% - 28px));padding:16px;border-radius:20px;
+  background:linear-gradient(160deg,#fffaf0,#f6e9d3);box-shadow:inset 1px 1px 2px #fff,0 3px 0 #cfb085,4px 14px 30px #6b452066}
+#panel[hidden]{display:none}
+#panel label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:16px;font-weight:700;cursor:pointer}
+#capOn{appearance:none;-webkit-appearance:none;flex:none;width:54px;height:32px;margin:0;border-radius:16px;background:#cbb595;cursor:pointer;transition:background .2s;
+  background-image:radial-gradient(circle at 16px 16px,#fff 12px,#fff0 12.500px)}
+#capOn:checked{background-color:#d9593f;background-image:radial-gradient(circle at 38px 16px,#fff 12px,#fff0 12.500px)}
+#capText{display:block;width:100%;margin:8px 0 12px;padding:10px 12px;border:2px solid #cfb085;border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-size:16px;line-height:1.5;resize:none;
+  -webkit-user-select:text;user-select:text;touch-action:manipulation}
+#capText:disabled{opacity:.45}
+#capOn:focus-visible,#capText:focus{outline:3px solid var(--ink);outline-offset:2px}
+#close{width:100%}
+#out{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;background:linear-gradient(160deg,#f6e4c4,#e2c497);text-align:center}
+#out[hidden]{display:none}
+#out p{margin:0;max-width:22em}
+.view{flex:none;display:flex;justify-content:center;max-width:100%}
+#film,#done{position:static;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 215px);border-radius:16px;box-shadow:4px 12px 28px #6b452066;touch-action:auto}
+#state{font-size:17px;font-weight:700}
+.note{font-size:13px}
+.track{width:min(280px,80%);height:10px;border-radius:5px;background:#cfb08588;overflow:hidden}
+#bar{height:100%;border-radius:5px;background:#d9593f;transform:scaleX(0);transform-origin:left}
+.acts{display:flex;gap:12px}
+#save{color:#fff8ef;background:linear-gradient(160deg,#ec7a61,#d9593f);box-shadow:inset 1px 1px 2px #ffc4b3,0 3px 0 #a94029,2px 7px 12px #6b45204d}
+#adgate{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:18px;background:#2a1808b3;overflow-y:auto;touch-action:auto}
+#adgate[hidden]{display:none}
+.adstack{position:relative;display:flex;flex-direction:column;gap:10px;width:min(340px,92vw);margin:auto}
+.adstack .pr{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.08em;color:#fff8ef;background:#46301f;border-radius:6px;padding:1px 7px}
+.adstack a{display:block;line-height:0;border-radius:12px;overflow:hidden;box-shadow:4px 12px 28px #00000059}
+.adstack img{width:100%;height:auto;display:block;background:#fff}
+#adClose{position:absolute;top:-14px;right:-6px;z-index:1;width:44px;min-height:44px;padding:0;border-radius:50%;font-size:24px;line-height:1;color:#fff8ef;background:linear-gradient(160deg,#ec7a61,#d9593f);box-shadow:inset 1px 1px 2px #ffc4b3,0 3px 0 #a94029,2px 7px 12px #00000059}
+#banner{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:2;width:min(640px,100vw);line-height:0}
+#banner[hidden]{display:none}
+#banner a{display:block}
+#banner img{width:100%;height:auto;display:block;background:#fff}
+#banner .pr{position:absolute;top:4px;left:4px;font-size:11px;font-weight:700;letter-spacing:.08em;line-height:1.4;color:#fff8ef;background:#46301fcc;border-radius:6px;padding:1px 7px;pointer-events:none}
+#bannerClose{position:absolute;top:4px;right:4px;width:36px;min-height:36px;padding:0;border-radius:50%;font-size:20px;line-height:1;color:#fff8ef;background:#46301fcc;box-shadow:0 2px 6px #00000059}
+[data-mode=work] #done,[data-mode=work] #save,[data-mode=work] .d,[data-mode=done] #film,[data-mode=done] .track,[data-mode=done] .note,[data-mode=done] .w,[data-mode=fail] .view,[data-mode=fail] .track,[data-mode=fail] .note,[data-mode=fail] #save,[data-mode=fail] .w{display:none}
+button:disabled{opacity:.45;cursor:default}
+#again.call{animation:call 1.6s ease-in-out infinite}
+@keyframes call{50%{transform:scale(1.05)}}
+@media (min-width:860px),(max-height:520px){
+  header{text-align:left;left:28px;top:16px;right:auto}
+  nav{left:auto;right:28px;top:18px;bottom:auto}
+}
+@media (max-height:520px){header{top:8px}nav{top:10px}header p{font-size:13px}button{min-height:44px}}
+@media (max-width:859px) and (min-height:521px){   /* 縦の画面では、音と隠すボタンを上の両端へ */
+  #snd,#hide{position:fixed;top:10px}#snd{left:12px}#hide{right:12px}
+  header{left:66px;right:66px;top:10px;height:46px;display:grid;place-items:center}
+}
+@media (max-width:859px) and (max-height:520px){#pick i{display:none}nav{gap:8px;right:14px}button{padding:0 12px}header{left:14px}header p{font-size:12px}}
+@media (max-width:640px) and (max-height:520px){header{visibility:hidden}}
+@media (max-width:374px){header p{font-size:13px}}
+@media (max-width:410px){nav{left:10px;right:10px;gap:8px}button{padding:0 15px}}
+@media (max-width:430px){#pick i{display:none}}
+#pick i{font-style:normal}
+@media (max-width:349px){nav{gap:6px}button{padding:0 11px;font-size:14px}#words,#snd,#hide{width:44px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="scene">
+<canvas id="table" aria-hidden="true"></canvas>
+<canvas id="cut" tabindex="0" role="img" aria-label="ゼリーのようなブロックで表したモザイク画。タップまたはスペースキーで、包丁が縦と横に交互に刻みはじめます"></canvas>
+<p id="cap" aria-live="polite"></p>
+</div>
+<header>
+  <p id="hint">画面をタップすると、切りはじめます</p>
+  <div id="langWrap">
+    <button id="langBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="langMenu" aria-label="言語を選ぶ"><span id="langFlag">🇯🇵</span><span class="chev" aria-hidden="true">▾</span></button>
+    <div id="langMenu" role="listbox" aria-label="Language" hidden></div>
+  </div>
+</header>
+<nav id="nav">
+  <button id="pick" type="button" aria-label="画像を選ぶ">画像<i>を選ぶ</i></button>
+  <button id="again" type="button" disabled>もう一度</button>
+  <button id="export" type="button">書き出す</button>
+  <button id="words" type="button" aria-expanded="false" aria-controls="panel">文字</button>
+  <button id="snd" type="button" aria-label="音" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="currentColor"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+  <button id="hide" type="button" aria-label="ボタンを隠す"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.600"/><path d="M4.500 20L19.500 4"/></svg></button>
+</nav>
+<p id="tip" role="status"><span></span></p>
+<div id="panel" role="dialog" aria-label="完成したときに出す文字" hidden>
+  <label for="capOn"><span id="capOnLabel">完成したら文字を出す</span><input id="capOn" type="checkbox" role="switch"></label>
+  <textarea id="capText" rows="2" maxlength="60" aria-label="出す文字" placeholder="出したい文字を入力"></textarea>
+  <button id="close" type="button">決定</button>
+</div>
+<div id="out" role="dialog" aria-label="動画の書き出し" hidden>
+  <div class="view"><canvas id="film" width="2" height="2" aria-hidden="true"></canvas><video id="done" playsinline controls loop></video></div>
+  <p id="state" role="status"></p>
+  <div class="track"><div id="bar"></div></div>
+  <p class="note" id="note">この画面を開いたままお待ちください</p>
+  <div class="acts"><button id="save" type="button">動画を保存</button><button id="stop" type="button"><span class="w">やめる</span><span class="d">閉じる</span></button></div>
+</div>
+<input id="file" type="file" accept="image/*" hidden>
+<div id="adgate" role="dialog" aria-label="広告" hidden>
+  <div class="adstack">
+    <span class="pr">PR</span>
+    <a href="https://merunoca.com/l/35826989861562/588" target="_blank" rel="noopener sponsored"><img data-src="ads/ad1.gif" alt="広告" width="600" height="500" loading="lazy"></a>
+    <a href="https://nolurea.com/l/35811017951178/588" target="_blank" rel="noopener sponsored"><img data-src="ads/ad2.jpg" alt="広告" width="960" height="640" loading="lazy"></a>
+    <button id="adClose" type="button" aria-label="広告を閉じて動画を保存">×</button>
+  </div>
+</div>
+<div id="banner" role="complementary" aria-label="広告" hidden>
+  <a href="https://merunoca.com/l/35826989861562/588" target="_blank" rel="noopener sponsored"><img id="bannerImg" data-src="ads/banner.gif" alt="広告" width="640" height="200" loading="lazy"></a>
+  <span class="pr">PR</span>
+  <button id="bannerClose" type="button" aria-label="広告を閉じる">×</button>
+</div>
+
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id);
+/* ---------- 多言語 (26言語・国旗ボタンから選択) ---------- */
+const LANGS = [
+  { code: "ja", flag: "🇯🇵", name: "日本語" },
+  { code: "en", flag: "🇺🇸", name: "English" },
+  { code: "ko", flag: "🇰🇷", name: "한국어" },
+  { code: "zh", flag: "🇨🇳", name: "简体中文" },
+  { code: "zh-TW", flag: "🇹🇼", name: "繁體中文" },
+  { code: "es", flag: "🇪🇸", name: "Español" },
+  { code: "pt", flag: "🇧🇷", name: "Português" },
+  { code: "fr", flag: "🇫🇷", name: "Français" },
+  { code: "de", flag: "🇩🇪", name: "Deutsch" },
+  { code: "it", flag: "🇮🇹", name: "Italiano" },
+  { code: "ru", flag: "🇷🇺", name: "Русский" },
+  { code: "id", flag: "🇮🇩", name: "Bahasa Indonesia" },
+  { code: "th", flag: "🇹🇭", name: "ไทย" },
+  { code: "vi", flag: "🇻🇳", name: "Tiếng Việt" },
+  { code: "hi", flag: "🇮🇳", name: "हिन्दी" },
+  { code: "ar", flag: "🇸🇦", name: "العربية", rtl: true },
+  { code: "tr", flag: "🇹🇷", name: "Türkçe" },
+  { code: "nl", flag: "🇳🇱", name: "Nederlands" },
+  { code: "pl", flag: "🇵🇱", name: "Polski" },
+  { code: "uk", flag: "🇺🇦", name: "Українська" },
+  { code: "sv", flag: "🇸🇪", name: "Svenska" },
+  { code: "ms", flag: "🇲🇾", name: "Bahasa Melayu" },
+  { code: "fil", flag: "🇵🇭", name: "Filipino" },
+  { code: "bn", flag: "🇧🇩", name: "বাংলা" },
+  { code: "ur", flag: "🇵🇰", name: "اردو", rtl: true },
+  { code: "fa", flag: "🇮🇷", name: "فارسی", rtl: true },
+];
+const I18N = {
+  ja: { title: "切るたび見えるモザイク", hint: "画面をタップすると、切りはじめます", hintError: "この画像は開けませんでした。別の画像を選んでください", canvasLabel: "ゼリーのようなブロックで表したモザイク画。タップまたはスペースキーで、包丁が縦と横に交互に刻みはじめます", pick: "画像<i>を選ぶ</i>", pickLabel: "画像を選ぶ", again: "もう一度", export: "書き出す", words: "文字", sound: "音", hide: "ボタンを隠す", tipBack: "タップするとボタンが戻ります", tipStart: "タップで開始、もう一度タップで戻ります", panelLabel: "完成したときに出す文字", capOn: "完成したら文字を出す", capTextLabel: "出す文字", capPlaceholder: "出したい文字を入力", close: "決定", caption: "できあがり", outLabel: "動画の書き出し", note: "この画面を開いたままお待ちください", save: "動画を保存", cancel: "やめる", closeOut: "閉じる", preparing: "準備しています", exporting: p => "書き出し中 {p}%".replace('{p}', p), exportFail: "このブラウザでは書き出せませんでした。画面録画を使うか、SafariかChromeで開いてください", done: mb => "できました({mb}MB)".replace('{mb}', mb), saveFail: "この画面からは保存できません", saved: "保存しました", saveDeclined: "保存をやめました。もう一度押すと保存できます", saveRate: "少し待ってから、もう一度押してください", saveFailBrowser: "この画面からは保存できません。パソコンかブラウザで開いてください", downloaded: "ダウンロードしました", langLabel: "言語を選ぶ" },
+  en: { title: "Cut & Reveal Mosaic", hint: "Tap the screen to start cutting", hintError: "Couldn't open that image. Please choose another one", canvasLabel: "A mosaic picture made of jelly-like blocks. Tap or press Space and the knife starts chopping, alternating vertical and horizontal cuts", pick: "Choose<i> image</i>", pickLabel: "Choose an image", again: "Again", export: "Export", words: "Text", sound: "Sound", hide: "Hide buttons", tipBack: "Tap to bring the buttons back", tipStart: "Tap to start, tap again to bring them back", panelLabel: "Text shown when finished", capOn: "Show text when finished", capTextLabel: "Text to show", capPlaceholder: "Type the text to show", close: "Done", caption: "Ta-da!", outLabel: "Export video", note: "Please keep this screen open", save: "Save video", cancel: "Cancel", closeOut: "Close", preparing: "Preparing…", exporting: p => "Exporting {p}%".replace('{p}', p), exportFail: "Couldn't export in this browser. Use screen recording, or open this page in Safari or Chrome", done: mb => "Done ({mb}MB)".replace('{mb}', mb), saveFail: "Can't save from this screen", saved: "Saved", saveDeclined: "Saving cancelled. Press again to save", saveRate: "Wait a moment, then press again", saveFailBrowser: "Can't save from this screen. Open it on a computer or in a browser", downloaded: "Downloaded", langLabel: "Choose language" },
+  ko: { title: "자를수록 보이는 모자이크", hint: "화면을 탭하면 자르기 시작해요", hintError: "이 이미지를 열 수 없었어요. 다른 이미지를 골라 주세요", canvasLabel: "젤리 같은 블록으로 표현한 모자이크 그림. 탭하거나 스페이스 키를 누르면 칼이 세로와 가로로 번갈아 썰기 시작합니다", pick: "이미지<i> 고르기</i>", pickLabel: "이미지 고르기", again: "다시 하기", export: "내보내기", words: "글자", sound: "소리", hide: "버튼 숨기기", tipBack: "탭하면 버튼이 돌아와요", tipStart: "탭하면 시작, 다시 탭하면 돌아와요", panelLabel: "완성됐을 때 보여줄 글자", capOn: "완성되면 글자 보여주기", capTextLabel: "보여줄 글자", capPlaceholder: "보여주고 싶은 글자를 입력", close: "완료", caption: "완성!", outLabel: "동영상 내보내기", note: "이 화면을 열어 둔 채로 기다려 주세요", save: "동영상 저장", cancel: "취소", closeOut: "닫기", preparing: "준비 중이에요", exporting: p => "내보내는 중 {p}%".replace('{p}', p), exportFail: "이 브라우저에서는 내보낼 수 없었어요. 화면 녹화를 쓰거나 Safari나 Chrome에서 열어 주세요", done: mb => "완성됐어요 ({mb}MB)".replace('{mb}', mb), saveFail: "이 화면에서는 저장할 수 없어요", saved: "저장했어요", saveDeclined: "저장을 취소했어요. 다시 누르면 저장할 수 있어요", saveRate: "잠시 기다렸다가 다시 눌러 주세요", saveFailBrowser: "이 화면에서는 저장할 수 없어요. 컴퓨터나 브라우저에서 열어 주세요", downloaded: "다운로드했어요", langLabel: "언어 선택" },
+  zh: { title: "越切越清晰的马赛克", hint: "点一下屏幕就开始切", hintError: "打不开这张图片，请换一张", canvasLabel: "由果冻般的方块组成的马赛克画。点按或按空格键，刀就会开始纵横交替地切", pick: "选<i>图片</i>", pickLabel: "选择图片", again: "再来一次", export: "导出", words: "文字", sound: "声音", hide: "隐藏按钮", tipBack: "点一下按钮就会回来", tipStart: "点一下开始，再点一下按钮回来", panelLabel: "完成时显示的文字", capOn: "完成时显示文字", capTextLabel: "要显示的文字", capPlaceholder: "输入想显示的文字", close: "确定", caption: "完成啦！", outLabel: "导出视频", note: "请保持这个页面打开", save: "保存视频", cancel: "取消", closeOut: "关闭", preparing: "准备中…", exporting: p => "导出中 {p}%".replace('{p}', p), exportFail: "这个浏览器无法导出。请使用屏幕录制，或用 Safari 或 Chrome 打开", done: mb => "完成了（{mb}MB）".replace('{mb}', mb), saveFail: "无法从这个页面保存", saved: "已保存", saveDeclined: "已取消保存，再按一次即可保存", saveRate: "请稍等一下再按", saveFailBrowser: "无法从这个页面保存，请在电脑或浏览器中打开", downloaded: "已下载", langLabel: "选择语言" },
+  "zh-TW": { title: "越切越清晰的馬賽克", hint: "點一下螢幕就開始切", hintError: "打不開這張圖片，請換一張", canvasLabel: "由果凍般的方塊組成的馬賽克畫。點按或按空白鍵，刀就會開始縱橫交替地切", pick: "選<i>圖片</i>", pickLabel: "選擇圖片", again: "再來一次", export: "匯出", words: "文字", sound: "聲音", hide: "隱藏按鈕", tipBack: "點一下按鈕就會回來", tipStart: "點一下開始，再點一下按鈕回來", panelLabel: "完成時顯示的文字", capOn: "完成時顯示文字", capTextLabel: "要顯示的文字", capPlaceholder: "輸入想顯示的文字", close: "確定", caption: "完成啦！", outLabel: "匯出影片", note: "請保持這個頁面開啟", save: "儲存影片", cancel: "取消", closeOut: "關閉", preparing: "準備中…", exporting: p => "匯出中 {p}%".replace('{p}', p), exportFail: "這個瀏覽器無法匯出。請使用螢幕錄影，或用 Safari 或 Chrome 開啟", done: mb => "完成了（{mb}MB）".replace('{mb}', mb), saveFail: "無法從這個頁面儲存", saved: "已儲存", saveDeclined: "已取消儲存，再按一次即可儲存", saveRate: "請稍等一下再按", saveFailBrowser: "無法從這個頁面儲存，請在電腦或瀏覽器中開啟", downloaded: "已下載", langLabel: "選擇語言" },
+  es: { title: "Mosaico que se revela al cortar", hint: "Toca la pantalla para empezar a cortar", hintError: "No se pudo abrir esa imagen. Elige otra", canvasLabel: "Un mosaico hecho de bloques como gelatina. Toca o pulsa Espacio y el cuchillo empezará a cortar alternando vertical y horizontal", pick: "Elegir<i> imagen</i>", pickLabel: "Elegir una imagen", again: "Otra vez", export: "Exportar", words: "Texto", sound: "Sonido", hide: "Ocultar botones", tipBack: "Toca para que vuelvan los botones", tipStart: "Toca para empezar, toca otra vez para que vuelvan", panelLabel: "Texto al terminar", capOn: "Mostrar texto al terminar", capTextLabel: "Texto a mostrar", capPlaceholder: "Escribe el texto a mostrar", close: "Listo", caption: "¡Tachán!", outLabel: "Exportar video", note: "Mantén esta pantalla abierta", save: "Guardar video", cancel: "Cancelar", closeOut: "Cerrar", preparing: "Preparando…", exporting: p => "Exportando {p}%".replace('{p}', p), exportFail: "No se pudo exportar en este navegador. Usa la grabación de pantalla o abre la página en Safari o Chrome", done: mb => "Listo ({mb}MB)".replace('{mb}', mb), saveFail: "No se puede guardar desde aquí", saved: "Guardado", saveDeclined: "Guardado cancelado. Pulsa otra vez para guardar", saveRate: "Espera un momento y pulsa otra vez", saveFailBrowser: "No se puede guardar desde aquí. Ábrelo en un ordenador o en el navegador", downloaded: "Descargado", langLabel: "Elegir idioma" },
+  pt: { title: "Mosaico que aparece ao cortar", hint: "Toque na tela para começar a cortar", hintError: "Não deu para abrir essa imagem. Escolha outra", canvasLabel: "Um mosaico feito de blocos como gelatina. Toque ou aperte Espaço e a faca começa a cortar alternando vertical e horizontal", pick: "Escolher<i> imagem</i>", pickLabel: "Escolher uma imagem", again: "De novo", export: "Exportar", words: "Texto", sound: "Som", hide: "Ocultar botões", tipBack: "Toque para os botões voltarem", tipStart: "Toque para começar, toque de novo para voltarem", panelLabel: "Texto ao terminar", capOn: "Mostrar texto ao terminar", capTextLabel: "Texto a mostrar", capPlaceholder: "Digite o texto a mostrar", close: "Pronto", caption: "Tcharam!", outLabel: "Exportar vídeo", note: "Mantenha esta tela aberta", save: "Salvar vídeo", cancel: "Cancelar", closeOut: "Fechar", preparing: "Preparando…", exporting: p => "Exportando {p}%".replace('{p}', p), exportFail: "Não deu para exportar neste navegador. Use a gravação de tela ou abra no Safari ou Chrome", done: mb => "Pronto ({mb}MB)".replace('{mb}', mb), saveFail: "Não dá para salvar daqui", saved: "Salvo", saveDeclined: "Salvamento cancelado. Aperte de novo para salvar", saveRate: "Espere um pouco e aperte de novo", saveFailBrowser: "Não dá para salvar daqui. Abra no computador ou no navegador", downloaded: "Baixado", langLabel: "Escolher idioma" },
+  fr: { title: "Mosaïque à découper", hint: "Touche l'écran pour commencer à couper", hintError: "Impossible d'ouvrir cette image. Choisis-en une autre", canvasLabel: "Une mosaïque faite de blocs comme de la gelée. Touche ou appuie sur Espace et le couteau se met à couper en alternant vertical et horizontal", pick: "Choisir<i> une image</i>", pickLabel: "Choisir une image", again: "Encore", export: "Exporter", words: "Texte", sound: "Son", hide: "Masquer les boutons", tipBack: "Touche pour faire revenir les boutons", tipStart: "Touche pour commencer, touche encore pour les faire revenir", panelLabel: "Texte à la fin", capOn: "Afficher le texte à la fin", capTextLabel: "Texte à afficher", capPlaceholder: "Écris le texte à afficher", close: "OK", caption: "Tada !", outLabel: "Exporter la vidéo", note: "Garde cet écran ouvert", save: "Enregistrer la vidéo", cancel: "Annuler", closeOut: "Fermer", preparing: "Préparation…", exporting: p => "Export {p}%".replace('{p}', p), exportFail: "Export impossible dans ce navigateur. Utilise l'enregistrement d'écran ou ouvre la page dans Safari ou Chrome", done: mb => "Terminé ({mb}MB)".replace('{mb}', mb), saveFail: "Impossible d'enregistrer depuis cet écran", saved: "Enregistré", saveDeclined: "Enregistrement annulé. Appuie encore pour enregistrer", saveRate: "Attends un instant puis réessaie", saveFailBrowser: "Impossible d'enregistrer depuis cet écran. Ouvre-le sur un ordinateur ou dans un navigateur", downloaded: "Téléchargé", langLabel: "Choisir la langue" },
+  de: { title: "Mosaik zum Aufschneiden", hint: "Tippe auf den Bildschirm, um zu schneiden", hintError: "Dieses Bild ließ sich nicht öffnen. Wähle ein anderes", canvasLabel: "Ein Mosaik aus geleeartigen Blöcken. Tippe oder drücke die Leertaste, und das Messer schneidet abwechselnd senkrecht und waagerecht", pick: "Bild<i> wählen</i>", pickLabel: "Ein Bild wählen", again: "Nochmal", export: "Exportieren", words: "Text", sound: "Ton", hide: "Knöpfe verstecken", tipBack: "Tippen, um die Knöpfe zurückzuholen", tipStart: "Tippen zum Starten, nochmal tippen zum Zurückholen", panelLabel: "Text am Ende", capOn: "Text am Ende zeigen", capTextLabel: "Anzuzeigender Text", capPlaceholder: "Text eingeben", close: "Fertig", caption: "Tada!", outLabel: "Video exportieren", note: "Bitte diesen Bildschirm offen lassen", save: "Video speichern", cancel: "Abbrechen", closeOut: "Schließen", preparing: "Vorbereiten…", exporting: p => "Exportieren {p}%".replace('{p}', p), exportFail: "Export in diesem Browser nicht möglich. Nutze die Bildschirmaufnahme oder öffne die Seite in Safari oder Chrome", done: mb => "Fertig ({mb}MB)".replace('{mb}', mb), saveFail: "Von hier aus nicht speicherbar", saved: "Gespeichert", saveDeclined: "Speichern abgebrochen. Nochmal drücken zum Speichern", saveRate: "Kurz warten und nochmal drücken", saveFailBrowser: "Von hier aus nicht speicherbar. Auf einem Computer oder im Browser öffnen", downloaded: "Heruntergeladen", langLabel: "Sprache wählen" },
+  it: { title: "Mosaico da tagliare", hint: "Tocca lo schermo per iniziare a tagliare", hintError: "Impossibile aprire quell'immagine. Scegline un'altra", canvasLabel: "Un mosaico fatto di blocchi come gelatina. Tocca o premi Spazio e il coltello inizia a tagliare alternando verticale e orizzontale", pick: "Scegli<i> immagine</i>", pickLabel: "Scegli un'immagine", again: "Ancora", export: "Esporta", words: "Testo", sound: "Audio", hide: "Nascondi pulsanti", tipBack: "Tocca per far tornare i pulsanti", tipStart: "Tocca per iniziare, tocca ancora per farli tornare", panelLabel: "Testo alla fine", capOn: "Mostra testo alla fine", capTextLabel: "Testo da mostrare", capPlaceholder: "Scrivi il testo da mostrare", close: "Fatto", caption: "Ta-dà!", outLabel: "Esporta video", note: "Tieni questa schermata aperta", save: "Salva video", cancel: "Annulla", closeOut: "Chiudi", preparing: "Preparazione…", exporting: p => "Esportazione {p}%".replace('{p}', p), exportFail: "Esportazione impossibile in questo browser. Usa la registrazione schermo o apri in Safari o Chrome", done: mb => "Fatto ({mb}MB)".replace('{mb}', mb), saveFail: "Impossibile salvare da qui", saved: "Salvato", saveDeclined: "Salvataggio annullato. Premi ancora per salvare", saveRate: "Aspetta un attimo e premi ancora", saveFailBrowser: "Impossibile salvare da qui. Aprilo su un computer o nel browser", downloaded: "Scaricato", langLabel: "Scegli la lingua" },
+  ru: { title: "Мозаика, которую режут", hint: "Коснись экрана, чтобы начать резать", hintError: "Не удалось открыть это изображение. Выбери другое", canvasLabel: "Мозаика из желеобразных блоков. Коснись или нажми пробел — и нож начнёт резать, чередуя вертикаль и горизонталь", pick: "Выбрать<i> картинку</i>", pickLabel: "Выбрать изображение", again: "Ещё раз", export: "Экспорт", words: "Текст", sound: "Звук", hide: "Скрыть кнопки", tipBack: "Коснись, чтобы кнопки вернулись", tipStart: "Коснись, чтобы начать, ещё раз — чтобы кнопки вернулись", panelLabel: "Текст в конце", capOn: "Показывать текст в конце", capTextLabel: "Показываемый текст", capPlaceholder: "Введи текст", close: "Готово", caption: "Та-дам!", outLabel: "Экспорт видео", note: "Не закрывай этот экран", save: "Сохранить видео", cancel: "Отмена", closeOut: "Закрыть", preparing: "Подготовка…", exporting: p => "Экспорт {p}%".replace('{p}', p), exportFail: "В этом браузере экспорт не удался. Используй запись экрана или открой в Safari или Chrome", done: mb => "Готово ({mb}МБ)".replace('{mb}', mb), saveFail: "Отсюда сохранить нельзя", saved: "Сохранено", saveDeclined: "Сохранение отменено. Нажми ещё раз, чтобы сохранить", saveRate: "Подожди немного и нажми ещё раз", saveFailBrowser: "Отсюда сохранить нельзя. Открой на компьютере или в браузере", downloaded: "Загружено", langLabel: "Выбрать язык" },
+  id: { title: "Mosaik yang Muncul Saat Dipotong", hint: "Ketuk layar untuk mulai memotong", hintError: "Gambar itu tidak bisa dibuka. Pilih yang lain", canvasLabel: "Mosaik dari balok seperti jeli. Ketuk atau tekan Spasi, pisau akan mulai memotong bergantian vertikal dan horizontal", pick: "Pilih<i> gambar</i>", pickLabel: "Pilih gambar", again: "Lagi", export: "Ekspor", words: "Teks", sound: "Suara", hide: "Sembunyikan tombol", tipBack: "Ketuk untuk memunculkan tombol lagi", tipStart: "Ketuk untuk mulai, ketuk lagi untuk memunculkannya", panelLabel: "Teks saat selesai", capOn: "Tampilkan teks saat selesai", capTextLabel: "Teks yang ditampilkan", capPlaceholder: "Ketik teks yang ingin ditampilkan", close: "Selesai", caption: "Tada!", outLabel: "Ekspor video", note: "Biarkan layar ini tetap terbuka", save: "Simpan video", cancel: "Batal", closeOut: "Tutup", preparing: "Menyiapkan…", exporting: p => "Mengekspor {p}%".replace('{p}', p), exportFail: "Tidak bisa ekspor di browser ini. Pakai rekam layar, atau buka di Safari atau Chrome", done: mb => "Selesai ({mb}MB)".replace('{mb}', mb), saveFail: "Tidak bisa menyimpan dari layar ini", saved: "Tersimpan", saveDeclined: "Penyimpanan dibatalkan. Tekan lagi untuk menyimpan", saveRate: "Tunggu sebentar lalu tekan lagi", saveFailBrowser: "Tidak bisa menyimpan dari layar ini. Buka di komputer atau browser", downloaded: "Terunduh", langLabel: "Pilih bahasa" },
+  th: { title: "โมเสกที่ชัดขึ้นเมื่อหั่น", hint: "แตะหน้าจอเพื่อเริ่มหั่น", hintError: "เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น", canvasLabel: "ภาพโมเสกจากบล็อกเหมือนเยลลี่ แตะหรือกดสเปซ แล้วมีดจะเริ่มหั่นสลับแนวตั้งและแนวนอน", pick: "เลือก<i>รูป</i>", pickLabel: "เลือกรูปภาพ", again: "อีกครั้ง", export: "ส่งออก", words: "ข้อความ", sound: "เสียง", hide: "ซ่อนปุ่ม", tipBack: "แตะเพื่อให้ปุ่มกลับมา", tipStart: "แตะเพื่อเริ่ม แตะอีกครั้งเพื่อให้ปุ่มกลับมา", panelLabel: "ข้อความตอนเสร็จ", capOn: "แสดงข้อความตอนเสร็จ", capTextLabel: "ข้อความที่จะแสดง", capPlaceholder: "พิมพ์ข้อความที่อยากแสดง", close: "เสร็จ", caption: "เสร็จแล้ว!", outLabel: "ส่งออกวิดีโอ", note: "เปิดหน้าจอนี้ไว้ก่อนนะ", save: "บันทึกวิดีโอ", cancel: "ยกเลิก", closeOut: "ปิด", preparing: "กำลังเตรียม…", exporting: p => "กำลังส่งออก {p}%".replace('{p}', p), exportFail: "เบราว์เซอร์นี้ส่งออกไม่ได้ ใช้การบันทึกหน้าจอ หรือเปิดใน Safari หรือ Chrome", done: mb => "เสร็จแล้ว ({mb}MB)".replace('{mb}', mb), saveFail: "บันทึกจากหน้านี้ไม่ได้", saved: "บันทึกแล้ว", saveDeclined: "ยกเลิกการบันทึก กดอีกครั้งเพื่อบันทึก", saveRate: "รอแป๊บนึงแล้วกดอีกครั้ง", saveFailBrowser: "บันทึกจากหน้านี้ไม่ได้ เปิดในคอมพิวเตอร์หรือเบราว์เซอร์", downloaded: "ดาวน์โหลดแล้ว", langLabel: "เลือกภาษา" },
+  vi: { title: "Tranh khảm cắt càng rõ", hint: "Chạm vào màn hình để bắt đầu cắt", hintError: "Không mở được ảnh này. Hãy chọn ảnh khác", canvasLabel: "Bức tranh khảm làm từ các khối như thạch. Chạm hoặc nhấn phím Cách, dao sẽ bắt đầu cắt luân phiên dọc và ngang", pick: "Chọn<i> ảnh</i>", pickLabel: "Chọn một ảnh", again: "Lại nữa", export: "Xuất", words: "Chữ", sound: "Âm thanh", hide: "Ẩn nút", tipBack: "Chạm để nút hiện lại", tipStart: "Chạm để bắt đầu, chạm nữa để nút hiện lại", panelLabel: "Chữ khi xong", capOn: "Hiện chữ khi xong", capTextLabel: "Chữ sẽ hiện", capPlaceholder: "Nhập chữ muốn hiện", close: "Xong", caption: "Xong rồi!", outLabel: "Xuất video", note: "Hãy giữ màn hình này mở", save: "Lưu video", cancel: "Hủy", closeOut: "Đóng", preparing: "Đang chuẩn bị…", exporting: p => "Đang xuất {p}%".replace('{p}', p), exportFail: "Trình duyệt này không xuất được. Hãy quay màn hình, hoặc mở bằng Safari hay Chrome", done: mb => "Xong ({mb}MB)".replace('{mb}', mb), saveFail: "Không lưu được từ màn hình này", saved: "Đã lưu", saveDeclined: "Đã hủy lưu. Nhấn nữa để lưu", saveRate: "Đợi một chút rồi nhấn lại", saveFailBrowser: "Không lưu được từ màn hình này. Hãy mở trên máy tính hoặc trình duyệt", downloaded: "Đã tải xuống", langLabel: "Chọn ngôn ngữ" },
+  hi: { title: "काटते जाओ, तस्वीर दिखती जाएगी", hint: "काटना शुरू करने के लिए स्क्रीन छुओ", hintError: "यह तस्वीर नहीं खुली। कोई दूसरी चुनो", canvasLabel: "जेली जैसे ब्लॉकों से बनी मोज़ेक तस्वीर। छुओ या स्पेस दबाओ, चाकू बारी-बारी से खड़ा और आड़ा काटने लगेगा", pick: "तस्वीर<i> चुनो</i>", pickLabel: "एक तस्वीर चुनो", again: "फिर से", export: "एक्सपोर्ट", words: "टेक्स्ट", sound: "आवाज़", hide: "बटन छिपाओ", tipBack: "बटन वापस लाने के लिए छुओ", tipStart: "शुरू करने के लिए छुओ, वापस लाने के लिए फिर छुओ", panelLabel: "पूरा होने पर दिखने वाला टेक्स्ट", capOn: "पूरा होने पर टेक्स्ट दिखाओ", capTextLabel: "दिखाने वाला टेक्स्ट", capPlaceholder: "दिखाना है वह टेक्स्ट लिखो", close: "हो गया", caption: "हो गया!", outLabel: "वीडियो एक्सपोर्ट", note: "यह स्क्रीन खुली रखो", save: "वीडियो सेव करो", cancel: "रद्द करो", closeOut: "बंद करो", preparing: "तैयारी हो रही है…", exporting: p => "एक्सपोर्ट हो रहा है {p}%".replace('{p}', p), exportFail: "इस ब्राउज़र में एक्सपोर्ट नहीं हुआ। स्क्रीन रिकॉर्डिंग इस्तेमाल करो या Safari या Chrome में खोलो", done: mb => "हो गया ({mb}MB)".replace('{mb}', mb), saveFail: "इस स्क्रीन से सेव नहीं हो सकता", saved: "सेव हो गया", saveDeclined: "सेव रद्द हुआ। फिर दबाओ तो सेव होगा", saveRate: "थोड़ा रुको फिर दबाओ", saveFailBrowser: "इस स्क्रीन से सेव नहीं हो सकता। कंप्यूटर या ब्राउज़र में खोलो", downloaded: "डाउनलोड हो गया", langLabel: "भाषा चुनो" },
+  ar: { title: "فسيفساء تظهر مع التقطيع", hint: "المس الشاشة لبدء التقطيع", hintError: "تعذّر فتح هذه الصورة. اختر صورة أخرى", canvasLabel: "صورة فسيفساء من مكعبات تشبه الجيلي. المس أو اضغط المسافة وستبدأ السكين بالتقطيع بالتناوب عموديًا وأفقيًا", pick: "اختر<i> صورة</i>", pickLabel: "اختر صورة", again: "مرة أخرى", export: "تصدير", words: "نص", sound: "الصوت", hide: "إخفاء الأزرار", tipBack: "المس لعودة الأزرار", tipStart: "المس للبدء، والمس مرة أخرى لعودة الأزرار", panelLabel: "النص عند الانتهاء", capOn: "إظهار النص عند الانتهاء", capTextLabel: "النص المراد إظهاره", capPlaceholder: "اكتب النص المراد إظهاره", close: "تم", caption: "تم!", outLabel: "تصدير الفيديو", note: "أبقِ هذه الشاشة مفتوحة", save: "حفظ الفيديو", cancel: "إلغاء", closeOut: "إغلاق", preparing: "جارٍ التحضير…", exporting: p => "جارٍ التصدير {p}%".replace('{p}', p), exportFail: "تعذّر التصدير في هذا المتصفح. استخدم تسجيل الشاشة أو افتح الصفحة في Safari أو Chrome", done: mb => "تم ({mb}MB)".replace('{mb}', mb), saveFail: "لا يمكن الحفظ من هذه الشاشة", saved: "تم الحفظ", saveDeclined: "أُلغي الحفظ. اضغط مرة أخرى للحفظ", saveRate: "انتظر قليلًا ثم اضغط مرة أخرى", saveFailBrowser: "لا يمكن الحفظ من هذه الشاشة. افتحها على كمبيوتر أو في المتصفح", downloaded: "تم التنزيل", langLabel: "اختيار اللغة" },
+  tr: { title: "Kestikçe Beliren Mozaik", hint: "Kesmeye başlamak için ekrana dokun", hintError: "Bu resim açılamadı. Başka bir tane seç", canvasLabel: "Jöle gibi bloklardan yapılmış bir mozaik. Dokun ya da Boşluk'a bas, bıçak dikey ve yatay sırayla kesmeye başlasın", pick: "Resim<i> seç</i>", pickLabel: "Bir resim seç", again: "Tekrar", export: "Dışa aktar", words: "Yazı", sound: "Ses", hide: "Düğmeleri gizle", tipBack: "Düğmelerin dönmesi için dokun", tipStart: "Başlamak için dokun, dönmeleri için tekrar dokun", panelLabel: "Bitince çıkacak yazı", capOn: "Bitince yazıyı göster", capTextLabel: "Gösterilecek yazı", capPlaceholder: "Gösterilecek yazıyı yaz", close: "Tamam", caption: "İşte!", outLabel: "Video dışa aktar", note: "Bu ekranı açık tut", save: "Videoyu kaydet", cancel: "Vazgeç", closeOut: "Kapat", preparing: "Hazırlanıyor…", exporting: p => "Dışa aktarılıyor {p}%".replace('{p}', p), exportFail: "Bu tarayıcıda dışa aktarılamadı. Ekran kaydını kullan ya da Safari veya Chrome'da aç", done: mb => "Bitti ({mb}MB)".replace('{mb}', mb), saveFail: "Bu ekrandan kaydedilemiyor", saved: "Kaydedildi", saveDeclined: "Kaydetme iptal edildi. Kaydetmek için tekrar bas", saveRate: "Biraz bekleyip tekrar bas", saveFailBrowser: "Bu ekrandan kaydedilemiyor. Bilgisayarda ya da tarayıcıda aç", downloaded: "İndirildi", langLabel: "Dil seç" },
+  nl: { title: "Mozaïek dat je opensnijdt", hint: "Tik op het scherm om te gaan snijden", hintError: "Die afbeelding kon niet worden geopend. Kies een andere", canvasLabel: "Een mozaïek van blokjes als gelei. Tik of druk op Spatie en het mes begint te snijden, om en om verticaal en horizontaal", pick: "Kies<i> afbeelding</i>", pickLabel: "Kies een afbeelding", again: "Opnieuw", export: "Exporteren", words: "Tekst", sound: "Geluid", hide: "Knoppen verbergen", tipBack: "Tik om de knoppen terug te halen", tipStart: "Tik om te starten, tik nogmaals om ze terug te halen", panelLabel: "Tekst aan het einde", capOn: "Tekst aan het einde tonen", capTextLabel: "Te tonen tekst", capPlaceholder: "Typ de tekst die je wilt tonen", close: "Klaar", caption: "Tada!", outLabel: "Video exporteren", note: "Houd dit scherm open", save: "Video opslaan", cancel: "Annuleren", closeOut: "Sluiten", preparing: "Voorbereiden…", exporting: p => "Exporteren {p}%".replace('{p}', p), exportFail: "Exporteren lukte niet in deze browser. Gebruik schermopname of open de pagina in Safari of Chrome", done: mb => "Klaar ({mb}MB)".replace('{mb}', mb), saveFail: "Opslaan kan niet vanaf dit scherm", saved: "Opgeslagen", saveDeclined: "Opslaan geannuleerd. Druk nogmaals om op te slaan", saveRate: "Wacht even en druk nogmaals", saveFailBrowser: "Opslaan kan niet vanaf dit scherm. Open het op een computer of in een browser", downloaded: "Gedownload", langLabel: "Taal kiezen" },
+  pl: { title: "Mozaika odsłaniana cięciem", hint: "Dotknij ekranu, aby zacząć kroić", hintError: "Nie udało się otworzyć tego obrazu. Wybierz inny", canvasLabel: "Mozaika z bloków jak galaretka. Dotknij lub naciśnij Spację, a nóż zacznie kroić na przemian pionowo i poziomo", pick: "Wybierz<i> obraz</i>", pickLabel: "Wybierz obraz", again: "Jeszcze raz", export: "Eksportuj", words: "Tekst", sound: "Dźwięk", hide: "Ukryj przyciski", tipBack: "Dotknij, aby przyciski wróciły", tipStart: "Dotknij, aby zacząć, dotknij jeszcze raz, aby wróciły", panelLabel: "Tekst na końcu", capOn: "Pokaż tekst na końcu", capTextLabel: "Tekst do pokazania", capPlaceholder: "Wpisz tekst do pokazania", close: "Gotowe", caption: "Ta-dam!", outLabel: "Eksport wideo", note: "Zostaw ten ekran otwarty", save: "Zapisz wideo", cancel: "Anuluj", closeOut: "Zamknij", preparing: "Przygotowywanie…", exporting: p => "Eksportowanie {p}%".replace('{p}', p), exportFail: "Nie udało się wyeksportować w tej przeglądarce. Użyj nagrywania ekranu albo otwórz w Safari lub Chrome", done: mb => "Gotowe ({mb}MB)".replace('{mb}', mb), saveFail: "Nie można zapisać z tego ekranu", saved: "Zapisano", saveDeclined: "Anulowano zapis. Naciśnij jeszcze raz, aby zapisać", saveRate: "Poczekaj chwilę i naciśnij jeszcze raz", saveFailBrowser: "Nie można zapisać z tego ekranu. Otwórz na komputerze lub w przeglądarce", downloaded: "Pobrano", langLabel: "Wybierz język" },
+  uk: { title: "Мозаїка, яку ріжуть", hint: "Торкнися екрана, щоб почати різати", hintError: "Не вдалося відкрити це зображення. Обери інше", canvasLabel: "Мозаїка з блоків, схожих на желе. Торкнися або натисни пробіл — і ніж почне різати, чергуючи вертикаль і горизонталь", pick: "Обрати<i> картинку</i>", pickLabel: "Обрати зображення", again: "Ще раз", export: "Експорт", words: "Текст", sound: "Звук", hide: "Сховати кнопки", tipBack: "Торкнися, щоб кнопки повернулися", tipStart: "Торкнися, щоб почати, ще раз — щоб кнопки повернулися", panelLabel: "Текст наприкінці", capOn: "Показувати текст наприкінці", capTextLabel: "Текст, що показується", capPlaceholder: "Введи текст", close: "Готово", caption: "Та-дам!", outLabel: "Експорт відео", note: "Не закривай цей екран", save: "Зберегти відео", cancel: "Скасувати", closeOut: "Закрити", preparing: "Підготовка…", exporting: p => "Експорт {p}%".replace('{p}', p), exportFail: "У цьому браузері експорт не вдався. Скористайся записом екрана або відкрий у Safari чи Chrome", done: mb => "Готово ({mb}МБ)".replace('{mb}', mb), saveFail: "Звідси зберегти не можна", saved: "Збережено", saveDeclined: "Збереження скасовано. Натисни ще раз, щоб зберегти", saveRate: "Зачекай трохи й натисни ще раз", saveFailBrowser: "Звідси зберегти не можна. Відкрий на комп'ютері або в браузері", downloaded: "Завантажено", langLabel: "Обрати мову" },
+  sv: { title: "Mosaik som skärs fram", hint: "Tryck på skärmen för att börja skära", hintError: "Det gick inte att öppna den bilden. Välj en annan", canvasLabel: "En mosaik av block som gelé. Tryck eller tryck på mellanslag så börjar kniven skära, växelvis lodrätt och vågrätt", pick: "Välj<i> bild</i>", pickLabel: "Välj en bild", again: "Igen", export: "Exportera", words: "Text", sound: "Ljud", hide: "Dölj knappar", tipBack: "Tryck för att få tillbaka knapparna", tipStart: "Tryck för att börja, tryck igen för att få tillbaka dem", panelLabel: "Text i slutet", capOn: "Visa text i slutet", capTextLabel: "Text som ska visas", capPlaceholder: "Skriv texten som ska visas", close: "Klar", caption: "Tada!", outLabel: "Exportera video", note: "Håll den här skärmen öppen", save: "Spara video", cancel: "Avbryt", closeOut: "Stäng", preparing: "Förbereder…", exporting: p => "Exporterar {p}%".replace('{p}', p), exportFail: "Det gick inte att exportera i den här webbläsaren. Använd skärminspelning eller öppna i Safari eller Chrome", done: mb => "Klar ({mb}MB)".replace('{mb}', mb), saveFail: "Det går inte att spara härifrån", saved: "Sparat", saveDeclined: "Sparandet avbröts. Tryck igen för att spara", saveRate: "Vänta en stund och tryck igen", saveFailBrowser: "Det går inte att spara härifrån. Öppna på en dator eller i en webbläsare", downloaded: "Nedladdat", langLabel: "Välj språk" },
+  ms: { title: "Mozek yang Muncul Bila Dipotong", hint: "Ketik skrin untuk mula memotong", hintError: "Gambar itu tidak dapat dibuka. Pilih yang lain", canvasLabel: "Mozek daripada blok seperti jeli. Ketik atau tekan Space, pisau akan mula memotong bergilir menegak dan melintang", pick: "Pilih<i> gambar</i>", pickLabel: "Pilih gambar", again: "Lagi", export: "Eksport", words: "Teks", sound: "Bunyi", hide: "Sembunyikan butang", tipBack: "Ketik untuk memaparkan butang semula", tipStart: "Ketik untuk mula, ketik lagi untuk memaparkannya semula", panelLabel: "Teks apabila siap", capOn: "Papar teks apabila siap", capTextLabel: "Teks yang dipaparkan", capPlaceholder: "Taip teks yang ingin dipaparkan", close: "Siap", caption: "Tada!", outLabel: "Eksport video", note: "Biarkan skrin ini terbuka", save: "Simpan video", cancel: "Batal", closeOut: "Tutup", preparing: "Menyediakan…", exporting: p => "Mengeksport {p}%".replace('{p}', p), exportFail: "Tidak dapat eksport dalam pelayar ini. Guna rakaman skrin, atau buka dalam Safari atau Chrome", done: mb => "Siap ({mb}MB)".replace('{mb}', mb), saveFail: "Tidak dapat menyimpan dari skrin ini", saved: "Disimpan", saveDeclined: "Penyimpanan dibatalkan. Tekan lagi untuk menyimpan", saveRate: "Tunggu sebentar kemudian tekan lagi", saveFailBrowser: "Tidak dapat menyimpan dari skrin ini. Buka pada komputer atau pelayar", downloaded: "Dimuat turun", langLabel: "Pilih bahasa" },
+  fil: { title: "Mosaic na Lumilitaw sa Paghiwa", hint: "I-tap ang screen para magsimulang maghiwa", hintError: "Hindi mabuksan ang larawang iyon. Pumili ng iba", canvasLabel: "Mosaic na gawa sa mga blokeng parang gulaman. I-tap o pindutin ang Space at magsisimulang maghiwa ang kutsilyo, salitan ang patayo at pahalang", pick: "Pumili<i> ng larawan</i>", pickLabel: "Pumili ng larawan", again: "Ulit", export: "I-export", words: "Teksto", sound: "Tunog", hide: "Itago ang mga button", tipBack: "I-tap para bumalik ang mga button", tipStart: "I-tap para magsimula, i-tap ulit para bumalik sila", panelLabel: "Teksto pag tapos na", capOn: "Ipakita ang teksto pag tapos na", capTextLabel: "Tekstong ipapakita", capPlaceholder: "I-type ang tekstong ipapakita", close: "Tapos", caption: "Tada!", outLabel: "I-export ang video", note: "Huwag isara ang screen na ito", save: "I-save ang video", cancel: "Kanselahin", closeOut: "Isara", preparing: "Inihahanda…", exporting: p => "Ini-export {p}%".replace('{p}', p), exportFail: "Hindi ma-export sa browser na ito. Gumamit ng screen recording, o buksan sa Safari o Chrome", done: mb => "Tapos na ({mb}MB)".replace('{mb}', mb), saveFail: "Hindi ma-save mula sa screen na ito", saved: "Na-save", saveDeclined: "Kinansela ang pag-save. Pindutin ulit para ma-save", saveRate: "Maghintay sandali tapos pindutin ulit", saveFailBrowser: "Hindi ma-save mula sa screen na ito. Buksan sa computer o browser", downloaded: "Na-download", langLabel: "Pumili ng wika" },
+  bn: { title: "কাটলেই ফুটে ওঠে মোজাইক", hint: "কাটা শুরু করতে স্ক্রিনে ট্যাপ করো", hintError: "এই ছবিটা খোলা গেল না। অন্য একটা বেছে নাও", canvasLabel: "জেলির মতো ব্লক দিয়ে তৈরি মোজাইক ছবি। ট্যাপ করো বা স্পেস চাপো, ছুরি পালা করে খাড়া আর আড়াআড়ি কাটতে শুরু করবে", pick: "ছবি<i> বেছে নাও</i>", pickLabel: "একটা ছবি বেছে নাও", again: "আবার", export: "এক্সপোর্ট", words: "লেখা", sound: "শব্দ", hide: "বাটন লুকাও", tipBack: "বাটন ফিরিয়ে আনতে ট্যাপ করো", tipStart: "শুরু করতে ট্যাপ করো, ফিরিয়ে আনতে আবার ট্যাপ করো", panelLabel: "শেষে দেখানো লেখা", capOn: "শেষে লেখা দেখাও", capTextLabel: "যে লেখা দেখানো হবে", capPlaceholder: "দেখাতে চাও এমন লেখা লেখো", close: "হয়ে গেছে", caption: "হয়ে গেছে!", outLabel: "ভিডিও এক্সপোর্ট", note: "এই স্ক্রিনটা খোলা রাখো", save: "ভিডিও সেভ করো", cancel: "বাতিল", closeOut: "বন্ধ করো", preparing: "প্রস্তুত হচ্ছে…", exporting: p => "এক্সপোর্ট হচ্ছে {p}%".replace('{p}', p), exportFail: "এই ব্রাউজারে এক্সপোর্ট হলো না। স্ক্রিন রেকর্ডিং ব্যবহার করো, অথবা Safari বা Chrome-এ খোলো", done: mb => "হয়ে গেছে ({mb}MB)".replace('{mb}', mb), saveFail: "এই স্ক্রিন থেকে সেভ করা যাবে না", saved: "সেভ হয়েছে", saveDeclined: "সেভ বাতিল হয়েছে। আবার চাপলেই সেভ হবে", saveRate: "একটু অপেক্ষা করে আবার চাপো", saveFailBrowser: "এই স্ক্রিন থেকে সেভ করা যাবে না। কম্পিউটার বা ব্রাউজারে খোলো", downloaded: "ডাউনলোড হয়েছে", langLabel: "ভাষা বেছে নাও" },
+  ur: { title: "کاٹتے جاؤ، تصویر نظر آتی جائے گی", hint: "کاٹنا شروع کرنے کے لیے اسکرین چھوؤ", hintError: "یہ تصویر نہیں کھلی۔ کوئی اور چنو", canvasLabel: "جیلي جیسے بلاکوں سے بنی موزیک تصویر۔ چھوؤ یا اسپیس دباؤ، چاقو باری باری کھڑا اور لیٹا کاٹنے لگے گا", pick: "تصویر<i> چنو</i>", pickLabel: "ایک تصویر چنو", again: "پھر سے", export: "ایکسپورٹ", words: "متن", sound: "آواز", hide: "بٹن چھپاؤ", tipBack: "بٹن واپس لانے کے لیے چھوؤ", tipStart: "شروع کرنے کے لیے چھوؤ، واپس لانے کے لیے پھر چھوؤ", panelLabel: "مکمل ہونے پر دکھایا جانے والا متن", capOn: "مکمل ہونے پر متن دکھاؤ", capTextLabel: "دکھایا جانے والا متن", capPlaceholder: "جو متن دکھانا ہے وہ لکھو", close: "ہو گیا", caption: "ہو گیا!", outLabel: "ویڈیو ایکسپورٹ", note: "یہ اسکرین کھلی رکھو", save: "ویڈیو محفوظ کرو", cancel: "منسوخ کرو", closeOut: "بند کرو", preparing: "تیاری ہو رہی ہے…", exporting: p => "ایکسپورٹ ہو رہا ہے {p}%".replace('{p}', p), exportFail: "اس براؤزر میں ایکسپورٹ نہیں ہوا۔ اسکرین ریکارڈنگ استعمال کرو یا Safari یا Chrome میں کھولو", done: mb => "ہو گیا ({mb}MB)".replace('{mb}', mb), saveFail: "اس اسکرین سے محفوظ نہیں ہو سکتا", saved: "محفوظ ہو گیا", saveDeclined: "محفوظ کرنا منسوخ ہوا۔ پھر دباؤ تو محفوظ ہوگا", saveRate: "تھوڑا رکو پھر دباؤ", saveFailBrowser: "اس اسکرین سے محفوظ نہیں ہو سکتا۔ کمپیوٹر یا براؤزر میں کھولو", downloaded: "ڈاؤن لوڈ ہو گیا", langLabel: "زبان چنو" },
+  fa: { title: "موزاییکی که با بریدن آشکار می‌شود", hint: "برای شروع بریدن، صفحه را لمس کن", hintError: "این تصویر باز نشد. یکی دیگر انتخاب کن", canvasLabel: "تصویر موزاییکی از بلوک‌های ژله‌ای. لمس کن یا اسپیس را بزن تا چاقو یکی‌درمیان عمودی و افقی ببرد", pick: "انتخاب<i> تصویر</i>", pickLabel: "یک تصویر انتخاب کن", again: "دوباره", export: "خروجی", words: "متن", sound: "صدا", hide: "پنهان کردن دکمه‌ها", tipBack: "برای برگشتن دکمه‌ها لمس کن", tipStart: "برای شروع لمس کن، برای برگشتن دوباره لمس کن", panelLabel: "متن هنگام پایان", capOn: "نمایش متن هنگام پایان", capTextLabel: "متنی که نمایش داده می‌شود", capPlaceholder: "متنی را که می‌خواهی نمایش داده شود بنویس", close: "تمام شد", caption: "تمام شد!", outLabel: "خروجی ویدیو", note: "این صفحه را باز نگه دار", save: "ذخیره ویدیو", cancel: "لغو", closeOut: "بستن", preparing: "در حال آماده‌سازی…", exporting: p => "در حال خروجی گرفتن {p}%".replace('{p}', p), exportFail: "در این مرورگر خروجی گرفته نشد. از ضبط صفحه استفاده کن یا در Safari یا Chrome باز کن", done: mb => "تمام شد ({mb}MB)".replace('{mb}', mb), saveFail: "از این صفحه نمی‌شود ذخیره کرد", saved: "ذخیره شد", saveDeclined: "ذخیره لغو شد. دوباره بزن تا ذخیره شود", saveRate: "کمی صبر کن و دوباره بزن", saveFailBrowser: "از این صفحه نمی‌شود ذخیره کرد. روی کامپیوتر یا در مرورگر باز کن", downloaded: "دانلود شد", langLabel: "انتخاب زبان" },
+};
+let lang = 'ja', T = I18N.ja, hintError = false;
+function detectLang() {
+  for (const raw of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''])) {
+    const nl = String(raw).toLowerCase();
+    if (!nl) continue;
+    if (/^zh-(tw|hk|mo|hant)/.test(nl)) return 'zh-TW';
+    if (nl.startsWith('zh')) return 'zh';
+    if (nl.startsWith('tl') || nl.startsWith('fil')) return 'fil';
+    const base = nl.split('-')[0];
+    if (I18N[base]) return base;
+  }
+  return 'en';
+}
+try {
+  const saved = localStorage.getItem('kiru-mosaic-lang');
+  lang = I18N[saved] ? saved : detectLang();
+} catch { lang = detectLang(); }
+function applyLang(l) {
+  lang = I18N[l] ? l : 'ja'; T = I18N[lang];
+  document.documentElement.lang = lang; document.title = T.title;
+  document.documentElement.dir = (LANGS.find(l => l.code === lang) || {}).rtl ? 'rtl' : 'ltr';
+  $('langFlag').textContent = (LANGS.find(l => l.code === lang) || {}).flag || '🌐';
+  $('langBtn').setAttribute('aria-label', T.langLabel);
+  $('langMenu').setAttribute('aria-label', T.langLabel);
+  for (const b of $('langMenu').children) b.setAttribute('aria-checked', b.dataset.lang === lang);
+  $('hint').textContent = hintError ? T.hintError : T.hint;
+  $('cut').setAttribute('aria-label', T.canvasLabel);
+  $('pick').innerHTML = T.pick; $('pick').setAttribute('aria-label', T.pickLabel);
+  $('again').textContent = T.again; $('export').textContent = T.export; $('words').textContent = T.words;
+  $('snd').setAttribute('aria-label', T.sound); $('hide').setAttribute('aria-label', T.hide);
+  $('panel').setAttribute('aria-label', T.panelLabel); $('capOnLabel').textContent = T.capOn;
+  $('capText').setAttribute('aria-label', T.capTextLabel); $('capText').placeholder = T.capPlaceholder;
+  $('close').textContent = T.close;
+  $('out').setAttribute('aria-label', T.outLabel); $('note').textContent = T.note;
+  $('save').textContent = T.save;
+  document.querySelector('#stop .w').textContent = T.cancel;
+  document.querySelector('#stop .d').textContent = T.closeOut;
+  try { localStorage.setItem('kiru-mosaic-lang', lang); } catch {}
+  updateBanner();
+}
+for (const l of LANGS) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.lang = l.code; b.setAttribute('role', 'option'); b.setAttribute('aria-checked', 'false');
+  b.innerHTML = '<span class="fl" aria-hidden="true"></span><span></span>';
+  b.children[0].textContent = l.flag; b.children[1].textContent = l.name;
+  $('langMenu').appendChild(b);
+}
+function setLangMenu(open) {
+  $('langMenu').hidden = !open;
+  $('langBtn').setAttribute('aria-expanded', String(open));
+}
+$('langBtn').addEventListener('click', e => { e.stopPropagation(); setLangMenu($('langMenu').hidden); });
+$('langMenu').addEventListener('click', e => {
+  e.stopPropagation();
+  const b = e.target.closest('[data-lang]'); if (!b) return;
+  setLangMenu(false);
+  if (b.dataset.lang === lang) return;
+  const wasDefault = words.text === T.caption;
+  applyLang(b.dataset.lang);
+  if (wasDefault) { words.text = T.caption; syncWords(); saveWords(); }
+});
+document.addEventListener('click', e => { if (!$('langWrap').contains(e.target)) setLangMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setLangMenu(false); });
+
+/* ---------- 下部バナー広告 (日本語表示のときだけ、開いて20秒後。×で閉じたら二度と出ない。切ってる最中は出さない) ---------- */
+let bannerClosed = false, bannerReady = false, bannerCutting = false;
+try { bannerClosed = localStorage.getItem('kiru-mosaic-banner-closed') === '1'; } catch {}
+function loadBannerImg() {
+  const img = $('bannerImg');
+  if (img.dataset.src) { img.src = img.dataset.src; img.removeAttribute('data-src'); }   // 表示直前に遅延読み込み
+}
+function updateBanner() {
+  const banner = $('banner');
+  if (bannerClosed || !bannerReady || bannerCutting || lang !== 'ja') { banner.hidden = true; return; }
+  loadBannerImg();
+  banner.hidden = false;
+}
+function setCutting(v) {                 // 切断中は隠し、終わったら(条件を満たせば)出す。×で閉じた扱いにはしない
+  if (bannerCutting === v) return;
+  bannerCutting = v;
+  updateBanner();
+}
+if (!bannerClosed) {
+  setTimeout(() => { if (lang === 'ja') loadBannerImg(); }, 18000);   // 表示の少し前に読み込み開始
+  setTimeout(() => { bannerReady = true; updateBanner(); }, 20000);
+}
+$('bannerClose').addEventListener('click', () => {
+  bannerClosed = true;
+  $('banner').hidden = true;
+  try { localStorage.setItem('kiru-mosaic-banner-closed', '1'); } catch {}
+});
+
+const table = $('table'), cv = $('cut'), g = cv.getContext('2d');
+const LAST = 13;                      // 0:1×1 → 2×1 → 2×2 → 4×2 → … → 13:128×64(縦と横を交互に倍)
+const CAPTION = I18N[lang].caption;   // 完成したときに出す文字の初期値
+let calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const newCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
+const rnd = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+
+/* ---------- 画面とカメラ ----------
+   世界座標: X=右, Y=手前, Z=上。カメラは見下ろし角 PITCH の固定アングル。 */
+const PITCH = 67 * Math.PI / 180, S = Math.sin(PITCH), C = Math.cos(PITCH);
+let W = 0, H = 0, dpr = 1;            // W,H はデバイスピクセル
+let bw = 2, bh = 1, D = 7, F = 1, cx = 0, cy = 0;   // 板の大きさとカメラ
+let stage = { x: 0, y: 0, w: 1, h: 1 };
+
+const proj = (x, y, z) => { const s = F / (D - y * C - z * S); return [cx + x * s, cy + (y * S - z * C) * s, s]; };
+const unproj = (sx, sy, z) => {
+  const t = (sy - cy) / F, y = (t * (D - z * S) + z * C) / (S + t * C);
+  return [(sx - cx) / F * (D - y * C - z * S), y];
+};
+
+/* ---------- 元画像と平均色 ---------- */
+let photo = null, isSample = true;    // photo: 表示用に縮小済みのCanvas
+let cols0 = 2, rows0 = 1, mips = [];  // mips[段階] = {n:列, m:行, d:RGBA}
+
+function analyse() {
+  cols0 = photo.width >= photo.height ? 2 : 1;
+  rows0 = 3 - cols0;
+  // 2の累乗サイズへ縮小 → 半分ずつ縮小。半分縮小は2×2の平均なので、各区画の平均色になる
+  const half = (LAST - 1) / 2, half1 = (c, n, m) => { const o = newCanvas(n, m); o.getContext('2d').drawImage(c, 0, 0, n, m); return o; };
+  const read = (c, n, m) => ({ n, m, d: c.getContext('2d').getImageData(0, 0, n, m).data });
+  let n = cols0 << (half + 3), m = rows0 << (half + 3), c = newCanvas(n, m), x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high'; x.drawImage(photo, 0, 0, n, m);
+  mips = [];
+  for (let l = half + 3; ; l--) {        // l: 縦横とも l 回ずつ倍にした状態
+    if (l <= half) mips[l * 2 + 1] = read(c, n, m);
+    if (l <= half && l > 0) {            // 長い辺だけまだ切っていない、途中の状態
+      const a = cols0 > 1 ? n >> 1 : n, b = cols0 > 1 ? m : m >> 1;
+      mips[l * 2] = read(half1(c, a, b), a, b);
+    }
+    if (!l) { mips[0] = read(half1(c, 1, 1), 1, 1); break; }   // 切る前は1枚
+    n >>= 1; m >>= 1; c = half1(c, n, m);
+  }
+}
+
+/* サンプル画像: 海辺のクリームソーダ */
+function paintSample(w, h) {
+  const c = newCanvas(w, h), x = c.getContext('2d'), wide = w > h;
+  const u = Math.min(w, h * 1.1), sea = h * .5, top = h * .78;
+  const lin = (x0, y0, x1, y1, ...s) => { const k = x.createLinearGradient(x0, y0, x1, y1); s.forEach((q, i) => k.addColorStop(i / (s.length - 1), q)); return k; };
+  const disc = (a, b, r, f) => { x.fillStyle = f; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); };
+  x.fillStyle = lin(0, 0, 0, sea, '#4db4e6', '#a5def0', '#fdeecb'); x.fillRect(0, 0, w, sea);
+  if (wide) { x.fillStyle = lin(0, 0, w * .56, 0, '#ff8a4c', '#ffb765', '#ffb76500'); x.fillRect(0, 0, w, sea); }   // 左は夕焼け色
+  const sx = w * .2, sy = wide ? h * .25 : h * .13, sr = u * (wide ? .14 : .115);
+  disc(sx, sy, sr * 1.7, '#fff0a855'); disc(sx, sy, sr * 1.3, '#ffe98a88'); disc(sx, sy, sr, '#ffc62e');
+  const cloud = (a, b, r) => { [[-1.5, .25, .6], [-.7, -.1, .85], [.25, -.3, 1], [1.15, .1, .75], [1.8, .35, .5]].forEach(([p, q, k]) => disc(a + p * r, b + q * r, r * k, '#ffffff')); };
+  cloud(w * .87, h * (wide ? .15 : .1), u * .06); cloud(w * (wide ? .4 : .14), h * (wide ? .36 : .33), u * .045);
+  x.fillStyle = lin(0, sea, 0, top, '#1580b8', '#2fa9c9', '#7fd6d2'); x.fillRect(0, sea, w, top - sea);
+  if (wide) { x.fillStyle = lin(0, 0, w * .5, 0, '#ff9a5a', '#ffb06acc', '#ffb06a00'); x.fillRect(0, sea, w * .5, top - sea); }
+  x.strokeStyle = '#ffffff99'; x.lineCap = 'round'; x.lineWidth = u * .007;
+  for (let i = 0; i < 26; i++) { const a = rnd(i) * w, b = lerp(sea + u * .03, top - u * .03, rnd(i + 50)), l = u * (.03 + .06 * rnd(i + 90)); x.beginPath(); x.moveTo(a, b); x.lineTo(a + l, b); x.stroke(); }
+  // ヨット
+  const yx = w * (wide ? .12 : .8), yy = sea + u * .03, k = u * .07;
+  x.fillStyle = '#fff'; x.beginPath(); x.moveTo(yx, yy); x.lineTo(yx, yy - k * 2); x.lineTo(yx + k * 1.2, yy); x.fill();
+  x.fillStyle = '#e8503a'; x.beginPath(); x.moveTo(yx - k * .15, yy); x.lineTo(yx - k * .15, yy - k * 1.6); x.lineTo(yx - k * .95, yy); x.fill();
+  x.fillStyle = '#7a3b26'; x.beginPath(); x.moveTo(yx - k, yy + k * .12); x.lineTo(yx + k * 1.3, yy + k * .12); x.lineTo(yx + k * .9, yy + k * .5); x.lineTo(yx - k * .7, yy + k * .5); x.fill();
+  // 赤いテーブルクロス
+  x.fillStyle = lin(0, top, 0, h, '#f0694f', '#d9482f'); x.fillRect(0, top, w, h - top);
+  x.fillStyle = '#ffffff40'; const q = u * .11;
+  for (let a = -q; a < w; a += q * 2) x.fillRect(a, top, q, h - top);
+  for (let b = top + q * .5; b < h; b += q * 1.6) x.fillRect(0, b, w, q * .7);
+  // グラス
+  const gx = w * (wide ? .62 : .5), gb = h * .93, gt = h * (wide ? .37 : .37), r1 = u * (wide ? .235 : .29), r0 = r1 * .72;
+  x.fillStyle = '#7a1f1055'; x.beginPath(); x.ellipse(gx + r1 * .5, gb, r1 * 1.4, u * .05, 0, 0, 7); x.fill();
+  // ストロー
+  x.save(); x.translate(gx + r1 * .42, gt + u * .1); x.rotate(.24);
+  const sw = r1 * .17, sl = u * .52;
+  x.fillStyle = '#fff'; x.fillRect(-sw / 2, -sl, sw, sl);
+  x.beginPath(); x.rect(-sw / 2, -sl, sw, sl); x.clip(); x.fillStyle = '#e8412f';
+  for (let i = 0; i < 12; i++) { const b = -sl + i * sl / 9; x.beginPath(); x.moveTo(-sw, b); x.lineTo(sw, b - sw); x.lineTo(sw, b - sw + sl / 18); x.lineTo(-sw, b + sl / 18); x.fill(); }
+  x.restore();
+  const glass = (e = 0) => { x.beginPath(); x.moveTo(gx - r1 + e, gt); x.lineTo(gx - r0 + e, gb - r0 * .3); x.quadraticCurveTo(gx - r0 + e, gb - e, gx - r0 * .6, gb - e); x.lineTo(gx + r0 * .6, gb - e); x.quadraticCurveTo(gx + r0 - e, gb - e, gx + r0 - e, gb - r0 * .3); x.lineTo(gx + r1 - e, gt); x.closePath(); };
+  // アイス
+  const ir = r1 * .8, iy = gt - ir * .12;
+  // さくらんぼ(奥の軸)
+  const chx = gx - r1 * .2, chy = iy - ir * 1.04, cr = r1 * .25;
+  x.strokeStyle = '#5b7a2a'; x.lineWidth = u * .012; x.beginPath(); x.moveTo(chx, chy - cr * .7); x.quadraticCurveTo(chx - cr * .4, chy - cr * 2.4, chx - cr * 1.8, chy - cr * 3); x.stroke();
+  let k2 = x.createRadialGradient(gx - ir * .35, iy - ir * .45, ir * .1, gx, iy, ir * 1.1);
+  k2.addColorStop(0, '#fffdf2'); k2.addColorStop(.6, '#fff0c9'); k2.addColorStop(1, '#ecca8b'); disc(gx, iy, ir, k2);
+  x.save(); glass(); x.fillStyle = '#ffffff55'; x.fill(); x.clip();
+  const lt = gt + (gb - gt) * .1;
+  x.fillStyle = lin(0, lt, 0, gb, '#7fe08a', '#23bd63', '#07884c'); x.fillRect(gx - r1, lt, r1 * 2, gb - lt);
+  x.fillStyle = '#fff6da'; for (let i = 0; i < 9; i++) disc(gx - r1 + i * r1 / 4, lt + rnd(i) * u * .012, r1 * .16, '#fff6da');
+  for (let i = 0; i < 4; i++) { x.save(); x.translate(gx + (i % 2 ? .34 : -.36) * r1, lt + r1 * (.5 + i * .33)); x.rotate(rnd(i + 3) * 1.2 - .5); x.fillStyle = '#e4ffe95c'; x.fillRect(-r1 * .24, -r1 * .24, r1 * .48, r1 * .48); x.strokeStyle = '#ffffff99'; x.lineWidth = u * .006; x.strokeRect(-r1 * .24, -r1 * .24, r1 * .48, r1 * .48); x.restore(); }
+  for (let i = 0; i < 46; i++) disc(gx + (rnd(i + 7) * 2 - 1) * r1 * .85, lerp(lt + r1 * .3, gb, rnd(i + 31)), u * (.004 + .008 * rnd(i + 70)), '#eaffdcaa');
+  x.fillStyle = '#ffffff59'; x.beginPath(); x.moveTo(gx - r1 * .84, gt); x.lineTo(gx - r1 * .64, gt); x.lineTo(gx - r0 * .7, gb - r0 * .4); x.lineTo(gx - r0 * .86, gb - r0 * .4); x.fill();
+  x.restore();
+  x.strokeStyle = '#f2ffffcc'; x.lineWidth = u * .012; glass(); x.stroke();
+  k2 = x.createRadialGradient(chx - cr * .35, chy - cr * .4, cr * .1, chx, chy, cr); k2.addColorStop(0, '#ff8a7a'); k2.addColorStop(.35, '#e3202c'); k2.addColorStop(1, '#a30d1f'); disc(chx, chy, cr, k2);
+  // レモン
+  if (wide) {
+    const lx = w * .24, ly = h * .86, lr = u * .13;
+    x.fillStyle = '#7a1f1055'; x.beginPath(); x.ellipse(lx + lr * .25, ly + lr * .85, lr * 1.1, lr * .3, 0, 0, 7); x.fill();
+    disc(lx, ly, lr, '#ffc91f'); disc(lx, ly, lr * .87, '#fff7d6');
+    x.fillStyle = '#ffdf4d'; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .1; x.beginPath(); x.moveTo(lx + Math.cos(a + .39) * lr * .1, ly + Math.sin(a + .39) * lr * .1); x.arc(lx, ly, lr * .77, a + .06, a + .72); x.fill(); }
+  }
+  return c;
+}
+
+/* ---------- 木目のテーブル(縦に細い繊維が流れる明るい木) ---------- */
+let wood = null;
+const TW = 768, TH = 512;
+function makeWood() {
+  const c = newCanvas(TW, TH), x = c.getContext('2d'), im = x.createImageData(TW, TH), d = im.data;
+  const hash = (i, j) => { let q = Math.imul(i, 374761393) + Math.imul(j, 668265263); q = Math.imul(q ^ q >>> 13, 1274126177); return ((q ^ q >>> 16) >>> 0) / 4294967296; };
+  const noise = (a, b) => { const i = Math.floor(a), j = Math.floor(b), f = a - i, h = b - j, p = f * f * (3 - 2 * f), q = h * h * (3 - 2 * h); return lerp(lerp(hash(i, j), hash(i + 1, j), p), lerp(hash(i, j + 1), hash(i + 1, j + 1), p), q); };
+  for (let y = 0; y < TH; y++) for (let a = 0; a < TW; a++) {
+    const w = a + noise(a * .01, y * .006) * 7;
+    const wide = noise(w * .016, y * .0015 + 9) - .5, band = noise(w * .075, y * .003 + 40) - .5, line = noise(w * .42, y * .006 + 80), fib = noise(w * .95, y * .02 + 160) - .5;
+    const v = wide * 26 + band * 17 + fib * 9 - (line > .7 ? (line - .7) * 74 : 0) + (line < .2 ? (.2 - line) * 46 : 0), i = (y * TW + a) * 4;
+    d[i] = 236 + v * .8; d[i + 1] = 207 + v; d[i + 2] = 159 + v * 1.12; d[i + 3] = 255;
+  }
+  x.putImageData(im, 0, 0);
+  const w2 = newCanvas(TW * 2, TH), y2 = w2.getContext('2d');   // 左右反転をつないで継ぎ目をなくす
+  y2.drawImage(c, 0, 0); y2.translate(TW * 2, 0); y2.scale(-1, 1); y2.drawImage(c, 0, 0);
+  return w2;
+}
+function drawTable() {
+  table.width = W; table.height = H;
+  const x = table.getContext('2d'), tile = 1.7 * Math.max(1, bw / 1.5);
+  x.fillStyle = '#e6cda6'; x.fillRect(0, 0, W, H);
+  for (let sy = 0; sy < H; sy += 2) {                 // 走査線ごとに遠近をつけて貼る
+    const Y = unproj(0, sy + 1, 0)[1], s = proj(0, Y, 0)[2], tw = tile * 2 * s;
+    const f = Math.abs(((Y / tile * .55 + 40.3) % 2) - 1);
+    for (let a = cx - tw * (Math.ceil(cx / tw - .3) + .3); a < W; a += tw) x.drawImage(wood, 0, f * (TH - 1.01), TW * 2, 1, a, sy, tw + 1, 2);
+  }
+  let k = x.createLinearGradient(0, 0, W, H);
+  k.addColorStop(0, 'rgba(255,246,220,.24)'); k.addColorStop(.5, 'rgba(255,240,210,0)'); k.addColorStop(1, 'rgba(110,66,24,.2)');
+  x.fillStyle = k; x.fillRect(0, 0, W, H);
+}
+
+/* ---------- ブロック ----------
+   ゼリーやグミのような質感。縁は色が濃く、光は左上から入って反対側と底で明るく抜ける。 */
+const pickAt = (a, k) => { const v = Math.max(0, k - 1) / 2, i = Math.floor(v); return lerp(a[i], a[Math.min(i + 1, a.length - 1)], v - i); };
+const heightOf = () => .2;
+const SHX = .52, SHY = .14;              // 高さ1あたりの影の伸び
+const jelly = (c, k, v, w = 0) => {      // k:鮮やかさ v:明るさ w:白(つや)の量
+  const l = c[0] * .3 + c[1] * .59 + c[2] * .11, q = a => { a = clamp((l + (a - l) * k) * v, 0, 255); return a + (255 - a) * w | 0; };
+  return `rgb(${q(c[0])},${q(c[1])},${q(c[2])})`;
+};
+
+function slab(x, b, z, inset, add) {     // 高さzでの角丸の輪郭
+  const X0 = b.x0 + inset, X1 = b.x1 - inset, Y0 = b.y0 + inset, Y1 = b.y1 - inset, r = Math.max(b.r - inset * .5, b.r * .4), k = r * .45;
+  const L = (a, c) => { const p = proj(a, c, z); x.lineTo(p[0], p[1]); };
+  const Q = (a, c, e, f, h, i) => { const p = proj(a, c, z), o = proj(e, f, z), w = proj(h, i, z); x.bezierCurveTo(p[0], p[1], o[0], o[1], w[0], w[1]); };
+  if (!add) x.beginPath(); const p = proj(X0 + r, Y0, z); x.moveTo(p[0], p[1]);
+  L(X1 - r, Y0); Q(X1 - k, Y0, X1, Y0 + k, X1, Y0 + r);
+  L(X1, Y1 - r); Q(X1, Y1 - k, X1 - k, Y1, X1 - r, Y1);
+  L(X0 + r, Y1); Q(X0 + k, Y1, X0, Y1 - k, X0, Y1 - r);
+  L(X0, Y0 + r); Q(X0, Y0 + k, X0 + k, Y0, X0 + r, Y0);
+  x.closePath();
+}
+const bump = (a, m, w) => Math.exp(-(((a - m) / w) ** 2));
+
+function paintBlock(x, b, c, h, wall) {
+  const mx = (b.x0 + b.x1) / 2, my = (b.y0 + b.y1) / 2, hw = (b.x1 - b.x0) / 2, hd = (b.y1 - b.y0) / 2, M = proj(mx, my, h), s = M[2], e = Math.min(hw, hd) * 2;
+  const small = e * s < 15, bev = Math.min(e * (small ? .16 : .19), h * .5), zb = h - bev;
+  if (wall) {                            // 側面: 底に光がたまって明るくなる
+    const n = Math.max(3, Math.ceil(zb * s * C / 2));
+    for (let i = 0; i <= n; i++) { const t = i / n; x.fillStyle = jelly(c, 1.4, lerp(1.02, .66, Math.pow(t, .8)), .2 * (1 - t) * (1 - t)); slab(x, b, zb * t, bev * .16 * (1 - t)); x.fill(); }
+  } else { x.fillStyle = jelly(c, 1.35, .64); slab(x, b, zb, 0); x.fill(); }
+  if (small) {
+    x.fillStyle = jelly(c, 1.25, .84); slab(x, b, h - bev * .4, bev * .3); x.fill();
+    x.fillStyle = jelly(c, 1.08, 1.01, .03); slab(x, b, h, bev); x.fill();
+    if (e * s > 6) { const w = e * .34, X = b.x0 + e * .2, Y = b.y0 + e * .18; x.fillStyle = jelly(c, 1, 1, .4); slab(x, { x0: X, x1: X + w, y0: Y, y1: Y + e * .15, r: e * .07 }, h, 0); x.fill(); }
+    return;
+  }
+  const rr = b.r * .95, N = clamp(Math.ceil(bev * s * .7), 4, 34); let turn = null;
+  if (x.createConicGradient) {           // 角の前後の角度(右下から時計回り)
+    const ang = (a, d) => { const p = proj(a, d, h); return Math.atan2(p[1] - M[1], p[0] - M[0]); }, a0 = ang(b.x1, b.y1 - rr), T = v => (((v - a0) / (Math.PI * 2)) % 1 + 1) % 1;
+    turn = [a0, T(ang(b.x1 - rr, b.y1)), T(ang(b.x0 + rr, b.y1)), T(ang(b.x0, b.y1 - rr)), T(ang(b.x0, b.y0 + rr)), T(ang(b.x0 + rr, b.y0)), T(ang(b.x1 - rr, b.y0)), T(ang(b.x1, b.y0 + rr))];
+  }
+  for (let i = 0; i <= N; i++) {         // 丸い縁
+    const a = i / N, p = a * Math.PI / 2, u = Math.pow(a, .8), k = lerp(1.4, 1.1, a);
+    const l = jelly(c, k, lerp(.68, .98, u), bump(a, .66, .13) * .62), t = jelly(c, k, lerp(.66, .98, u), bump(a, .7, .12) * .4);
+    const f = jelly(c, k, lerp(.68, 1, u), .02 * a + bump(a, .55, .22) * .1), r = jelly(c, k, lerp(.76, 1.01, u), .03 * a + bump(a, .4, .2) * .16);
+    if (turn) {                          // 四辺それぞれの明るさを、角のところだけでなめらかにつなぐ
+      const q = x.createConicGradient(turn[0], M[0], M[1]);
+      [[0, r], [turn[1], f], [turn[2], f], [turn[3], l], [turn[4], l], [turn[5], t], [turn[6], t], [turn[7], r], [1, r]].forEach(o => q.addColorStop(clamp(o[0], 0, 1), o[1]));
+      x.fillStyle = q;
+    } else x.fillStyle = f;
+    slab(x, b, zb + bev * Math.sin(p), bev * (1 - Math.cos(p))); x.fill();
+  }
+  // 上面: 左上は澄んだ色、右下へ向けて内側から明るくなる
+  const A = proj(b.x0 + bev, b.y0 + bev, h), B = proj(b.x1 - bev, b.y1 - bev, h), q = x.createLinearGradient(A[0], A[1], B[0], B[1]);
+  q.addColorStop(0, jelly(c, 1.1, .97)); q.addColorStop(.5, jelly(c, 1.1, 1)); q.addColorStop(1, jelly(c, 1.12, 1.03, .07));
+  x.fillStyle = q; slab(x, b, h, bev); x.fill();
+  // 照り: 左上にやわらかく滲む光、右下の縁に淡い反射
+  const t = clamp(e * .075, 1.8 / s, .05), X = b.x0 + bev * .8 + t * .5, Y = b.y0 + bev * .72, w = Math.min((hw * 2 - bev * 2) * .36, .3), L = Math.max(2, Math.min(6, Math.round(t * s / 3)));
+  const glow = (x0, x1, y0, y1, al) => { for (let i = 0; i < L; i++) { const o = Math.min(x1 - x0, y1 - y0) * .4 * i / L; x.fillStyle = `rgba(255,255,255,${1 - Math.pow(1 - al, 1 / L)})`; slab(x, { x0: x0 + o, x1: x1 - o, y0: y0 + o, y1: y1 - o, r: Math.min(x1 - x0, y1 - y0) * .5 - o }, h, 0); x.fill(); } };
+  glow(X, X + w, Y, Y + t, .86);
+  if (hd > hw * .8) glow(X - t * .15, X + t * .7, Y + t * 1.7, Y + t * 1.7 + Math.min(hd * .3, t * 2.2), .6);
+  glow(b.x1 - bev * 1.1 - w * .9, b.x1 - bev * 1.1, b.y1 - bev * .95 - t * .5, b.y1 - bev * .95 + t * .2, .3);
+}
+
+/* テーブルに残る土台: 色のついた影と、溝の奥に見える濃い芯 */
+let base = null, tiny = null;
+const board = (o, r = .03, ox = 0, oy = 0) => ({ x0: -bw / 2 + o + ox, x1: bw / 2 - o + ox, y0: -bh / 2 + o + oy, y1: bh / 2 - o + oy, r });
+function warp(x, src, z) {               // 画像を高さzの面に遠近をつけて貼る(1走査線ずつ)
+  const y0 = proj(0, -bh / 2, z)[1], y1 = proj(0, bh / 2, z)[1];
+  for (let sy = Math.floor(y0); sy < y1; sy++) {
+    const Y = clamp(unproj(0, sy + .5, z)[1], -bh / 2, bh / 2), s = proj(0, Y, z)[2];
+    x.drawImage(src, 0, clamp((Y / bh + .5) * src.height, 0, src.height - 1), src.width, 1, cx - bw / 2 * s, sy, bw * s, 1);
+  }
+}
+function drawCore(x, inset) {
+  const h = heightOf(), n = Math.ceil(h * F / D * C / 2);
+  x.fillStyle = '#3a1c14'; for (let i = 0; i <= n; i++) { slab(x, board(inset), h * .86 * i / n, 0); x.fill(); }
+  x.save(); slab(x, board(inset), h * .86, 0); x.clip(); warp(x, tiny, h * .86); x.fillStyle = 'rgba(30,8,10,.52)'; x.fillRect(0, 0, W, H); x.restore();
+}
+function buildBase() {
+  tiny = newCanvas(32, 32); { const x = tiny.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(photo, 0, 0, 32, 32); }
+  base = newCanvas(W, H); const x = base.getContext('2d'), h = heightOf(), Q = 4, sc = newCanvas(Math.ceil(W / Q), Math.ceil(H / Q)), y = sc.getContext('2d');
+  y.setTransform(1 / Q, 0, 0, 1 / Q, 0, 0); y.fillStyle = '#4a2a0c';
+  for (let k = 0; k <= 8; k++) { slab(y, board(.004, .05, h * SHX * k / 8, h * SHY * k / 8), 0, 0); y.fill(); }
+  // ゼリーを通った光で、影に絵の色がにじむ
+  const a = proj(-bw / 2, -bh / 2, 0), b = proj(bw / 2 + h * SHX, bh / 2 + h * SHY, 0);
+  y.globalCompositeOperation = 'source-atop'; y.globalAlpha = .55; y.imageSmoothingQuality = 'high'; y.drawImage(tiny, a[0] - 20, a[1], b[0] - a[0] + 40, b[1] - a[1]);
+  x.imageSmoothingQuality = 'high';
+  x.globalAlpha = .1; for (const o of [1, 2.2]) x.drawImage(sc, o * h * F / D * .07, o * h * F / D * .06, sc.width * Q, sc.height * Q);
+  x.globalAlpha = .46; x.drawImage(sc, 0, 0, sc.width * Q, sc.height * Q); x.globalAlpha = 1;
+  drawCore(x, .13);
+}
+
+/* 1段階ぶんの絵を作る。次の段階は待ち時間に少しずつ描いておく。
+   ブロックが大きいうちは1個ずつ別の絵(cells)にして、それぞれを揺らす。細かくなったら1枚の絵を格子で揺らす */
+const SPRITES = 7;
+function* buildStage(k) {
+  const { n, m, d } = mips[k], h = heightOf(), cw = bw / n, ch = bh / m, e = Math.min(cw, ch);
+  const gap = Math.max(e * pickAt([.014, .018, .024, .03, .036, .045, .05], k), .8 / proj(0, 0, h)[2]), r = Math.min(e * .2, .11);
+  const block = (i, j) => ({ x0: -bw / 2 + i * cw + gap / 2, x1: -bw / 2 + (i + 1) * cw - gap / 2, y0: -bh / 2 + j * ch + gap / 2, y1: -bh / 2 + (j + 1) * ch - gap / 2, r });
+  const color = (i, j) => { const p = (j * n + i) * 4; return [d[p], d[p + 1], d[p + 2]]; };
+  const st = { k, cv: null, cells: null };
+  if (k <= SPRITES) {
+    st.cells = []; let ax = 0, ay = 0, sh = 0;
+    for (let j = 0; j < m; j++) for (let q = 0; q < n; q++) {   // 奥から手前へ、左右の端から中央へ
+      const i = q % 2 ? n - 1 - (q >> 1) : q >> 1, b = block(i, j), P = [proj(b.x0, b.y0, h), proj(b.x1, b.y0, h), proj(b.x0, b.y1, h), proj(b.x1, b.y1, h), proj(b.x0, b.y1, 0), proj(b.x1, b.y1, 0)];
+      const X = Math.floor(Math.min(...P.map(p => p[0]))) - 2, Y = Math.floor(P[0][1]) - 2, w = Math.ceil(Math.max(...P.map(p => p[0]))) + 2 - X, t = Math.ceil(P[4][1]) + 2 - Y;
+      if (ax + w > W) { ax = 0; ay += sh; sh = 0; }
+      st.cells.push({ i, j, b, mx: (b.x0 + b.x1) / 2, my: (b.y0 + b.y1) / 2, X, Y, w, t, split: Math.round(P[2][1]) - Y, sx: ax, sy: ay, front: j === m - 1 });
+      ax += w; sh = Math.max(sh, t);
+    }
+    const c = st.cv = newCanvas(W, ay + sh), x = c.getContext('2d'); let cnt = 0;
+    for (const o of st.cells) { x.setTransform(1, 0, 0, 1, o.sx - o.X, o.sy - o.Y); paintBlock(x, o.b, color(o.i, o.j), h, true); if (++cnt % (k < 6 ? 1 : 3) === 0) yield c; }
+    return st;
+  }
+  const c = st.cv = newCanvas(W, H), x = c.getContext('2d'); let cnt = 0;
+  drawCore(x, gap + e * .1); yield c;
+  for (let j = 0; j < m; j++) for (let q = 0; q < n; q++) {
+    const i = q % 2 ? n - 1 - (q >> 1) : q >> 1;
+    paintBlock(x, block(i, j), color(i, j), h, j === m - 1);
+    if (++cnt % (k < 10 ? 4 : 30) === 0) yield c;
+  }
+  if (k === LAST) {                      // 最終段階: 元の画像を薄く重ね、網目を残したまま細部を出す
+    x.globalCompositeOperation = 'source-atop'; x.globalAlpha = .5; x.imageSmoothingQuality = 'high'; warp(x, photo, h);
+  }
+  return st;
+}
+
+let level = 0, layer = null, playing = false;
+const flush = newCanvas(1, 1).getContext('2d');
+let ready = [], work = null, epoch = 0;  // 先の段階を5枚まで、裏で少しずつ描いておく
+function now(l) { const it = buildStage(l); let r; do r = it.next(); while (!r.done); return r.value; }
+function prepare() {
+  const id = ++epoch; ready = []; work = null;
+  const step = () => {
+    if (id !== epoch) return;
+    if (!work) { let k = level + 1; while (ready[k]) k++; if (k <= Math.min(LAST, level + 5)) work = { k, it: buildStage(k), c: null }; }
+    if (work) {
+      const t = performance.now(), budget = rec && !rec.live ? 24 : anim ? 5 : 9; let q;
+      do { q = work.it.next(); if (!q.done && q.value) work.c = q.value; } while (!q.done && performance.now() - t < budget);
+      if (work.c) flush.drawImage(work.c, 0, 0, 1, 1, 0, 0, 1, 1);     // 溜まった描画をここで消化し、表示の瞬間に重くならないようにする
+      if (q.done) { ready[work.k] = q.value; work = null; }
+    } else if (level >= LAST) return;
+    setTimeout(step, work ? 4 : 40);
+  };
+  setTimeout(step, 30);
+}
+
+/* ---------- 揺れ ----------
+   刃が落ちた線から左右(前後)へ押し広げられ、バネのように戻る。離れたところほど遅れて小さく揺れる。
+   過去の衝撃の減衰振動を足し合わせるだけなので、分割数が変わっても揺れが途切れない */
+const WOBBLE = 1.65;                       // 揺れの強さ(0で揺れなし)
+let clock = 0, waves = [];
+const lag = v => v * .11;
+function wave(axis, q, amp, reach, hz, soft = .03) { if (!calm && amp * WOBBLE > .0004) waves.push({ axis, q, amp: amp * WOBBLE, reach, w: hz * Math.PI * 2, t: clock, soft }); }
+function sway(axis, v, side) {           // 位置vでの [ずれ, つぶれ]。sideは線に沿った位置(波打たせるための時間差)
+  let a = 0, b = 0;
+  for (const o of waves) {
+    if (o.axis !== axis) continue;
+    const d = v - o.q, n = Math.abs(d), t = clock - o.t - lag(n) - lag(Math.abs(side)) * .55;
+    if (t <= 0) continue;
+    const env = o.amp * Math.exp(-t * 3.3 - n / o.reach);
+    a += d / (n + o.soft) * env * Math.sin(o.w * t); b += env * Math.sin(o.w * 1.22 * t);
+  }
+  return [a, b];
+}
+function poke(x, y, amp = .022) { wave('x', x, amp, .7, 4.4, .25); wave('y', y, amp, .7, 4.1, .25); }
+function chopWave(P, i) {                // 刃が落ちた瞬間
+  const k = level, every = Math.ceil(70 / CHOP[k]); if (i % every) return;
+  const amp = .036 * Math.pow(Math.min(1, CHOP[k] / 560), .62);
+  wave(P.vert ? 'x' : 'y', P.vert ? P.line(i) : -P.line(i), amp, lerp(.75, .3, k / LAST), lerp(4, 6.4, k / LAST), lerp(.05, .02, k / LAST));
+}
+
+function drawCells(st, keep) {           // 1個ずつ、上面は横の帯に分けて波打たせ、側面は底を固定したままたわませる
+  const h = heightOf(), lift = h * C;
+  for (const o of st.cells) {
+    if (!keep(o)) continue;
+    if (!waves.length) { g.drawImage(st.cv, o.sx, o.sy, o.w, o.t, o.X, o.Y, o.w, o.t); continue; }
+    const n = st.k < 6 ? clamp(Math.round(o.split / ((st.k < 4 ? 5 : 8) * dpr)), 1, 140) : 1, s1 = proj(0, o.b.y1, h)[2];
+    const at = y => {                    // 画面の高さyの行がどれだけ動くか(px)
+      const Y = unproj(0, o.Y + y, h)[1], s = proj(0, Y, h)[2], a = sway('x', o.mx, Y), b = sway('y', n > 1 ? Y : o.my, o.mx), q = (a[1] + b[1]) * 1.1;
+      return [a[0] * s, b[0] * S * s + q * lift * s * 1.4, q];
+    };
+    let a = at(0), yA = Math.round(o.Y + a[1]), r0 = 0;
+    for (let i = 1; i <= n; i++) {
+      const r1 = Math.round(o.split * i / n), b = at(r1), yB = Math.max(yA + 1, Math.round(o.Y + r1 + b[1])), dx = (a[0] + b[0]) / 2, q = (a[2] + b[2]) / 2, ww = o.w * (1 + q);
+      g.drawImage(st.cv, o.sx, o.sy + r0, o.w, r1 - r0, o.X + dx - (ww - o.w) / 2, yA, ww, yB - yA);
+      a = b; yA = yB; r0 = r1;
+    }
+    const m = o.front ? 6 : 1, tail = o.front ? o.t - o.split : Math.min(o.t - o.split, Math.ceil(o.split * .5)), y0 = yA, y1 = Math.max(yA + 2, o.Y + o.split + tail);
+    for (let i = 0; i < m; i++) {
+      const u0 = i / m, u1 = (i + 1) / m, f = o.front ? 1 - (u0 + u1) / 2 : 1, r2 = o.split + Math.round(tail * u0), r3 = o.split + Math.round(tail * u1), yT = Math.round(lerp(y0, y1, u0)), yU = Math.round(lerp(y0, y1, u1));
+      const ww = o.w * (1 + a[2] * (f + Math.sin(Math.PI * (1 - f)) * .8));   // つぶれたぶん、胴がふくらむ
+      if (r3 > r2 && yU > yT) g.drawImage(st.cv, o.sx, o.sy + r2, o.w, r3 - r2, o.X + a[0] * f * f - (ww - o.w) / 2, yT, ww, yU - yT);
+    }
+  }
+}
+function drawSheet(st) {                 // 1枚の絵を格子に分け、格子点を揺らして描く
+  if (!waves.length) return g.drawImage(st.cv, 0, 0);
+  const h = heightOf(), NX = 12, NY = 16, p = proj(-bw / 2, -bh / 2, h), q = proj(bw / 2, bh / 2, h), xL = Math.floor(2 * cx - q[0]) - 3, xR = Math.ceil(q[0]) + 3, yT = Math.floor(p[1]) - 3, yM = Math.round(q[1]), yB = Math.ceil(proj(0, bh / 2, 0)[1]) + 3;
+  const xs = [], ys = []; for (let i = 0; i <= NX; i++) xs.push(Math.round(lerp(xL, xR, i / NX))); for (let j = 0; j <= NY; j++) ys.push(Math.round(lerp(yT, yM, j / NY)));
+  const V = ys.map(y => xs.map(x => { const w = unproj(x, y, h), s = proj(0, w[1], h)[2]; return [Math.round(x + sway('x', w[0], w[1])[0] * s), Math.round(y + sway('y', w[1], w[0])[0] * S * s)]; }));
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const a = V[j][i], b = V[j][i + 1], c = V[j + 1][i], w = b[0] - a[0], t = c[1] - a[1];
+    if (w > 0 && t > 0) g.drawImage(st.cv, xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j], a[0], a[1], w, t);
+  }
+  for (let i = 0; i < NX; i++) {         // 手前の側面は底が動かない
+    const a = V[NY][i], b = V[NY][i + 1], w = b[0] - a[0], t = yB - a[1];
+    if (w > 0 && t > 0) g.drawImage(st.cv, xs[i], yM, xs[i + 1] - xs[i], yB - yM, a[0], a[1], w, t);
+  }
+}
+function drawStage(st) { if (st.cells) drawCells(st, () => true); else drawSheet(st); }
+function drawCut(A, hit) {               // 切り終えたところは次の段階、まだのところは今の段階
+  const P = A.plan, h = heightOf(), q = P.edge(hit), old = layer, nxt = A.next, m = mips[level].m;
+  if (old.cells) drawCells(old, P.vert ? o => o.i >= hit : o => o.j < m - hit);
+  else { g.save(); clipBehind(P, q, h, true); drawSheet(old); g.restore(); }
+  if (nxt.cells) drawCells(nxt, P.vert ? o => o.mx < q : o => o.my > -q);
+  else { g.save(); clipBehind(P, q, h); drawSheet(nxt); g.restore(); }
+}
+
+/* ---------- 音 ----------
+   「シャキッ」= 繊維が次々に割れる、ごく短い破裂音(1ms前後)を何十個も不規則に重ねたもの。
+   音程のある波は使わず、最後にまな板へ当たる乾いた「コッ」を小さく足す。大・中・小で8種ずつ */
+const VOICES = [
+  { len: .2, snap: .062, cracks: 130, lo: 1900, hi: 8200, hiss: .16, board: .3, low: 230, peak: .95 },
+  { len: .13, snap: .04, cracks: 84, lo: 2200, hi: 8600, hiss: .1, board: .2, low: 340, peak: .8 },
+  { len: .06, snap: .015, cracks: 34, lo: 2500, hi: 8800, hiss: .06, board: .12, low: 520, peak: .55 }
+];
+function voice(v, seed, sr = 44100) {
+  let q = (seed * 2654435761 + v.cracks) | 0;
+  const rand = () => { q = q + 0x6D2B79F5 | 0; let t = Math.imul(q ^ q >>> 15, 1 | q); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const n = Math.floor(v.len * sr), out = new Float32Array(n), snap = v.snap * (.9 + rand() * .2);
+  const crack = (t, f, amp, tau) => {    // 1本の繊維が割れる音。短すぎて音程には聞こえない
+    const a = Math.max(0, t * sr | 0), m = Math.min(n - a, tau * sr * 7 | 0), w = 2 * Math.PI * f / sr, p = rand() * 6.28, bend = 1 - rand() * .25;
+    for (let i = 0; i < m; i++) out[a + i] += amp * Math.exp(-i / (tau * sr)) * (.6 * Math.sin(p + w * i * (1 - (1 - bend) * i / m)) + .4 * (rand() * 2 - 1));
+  };
+  const pitch = (a, b) => a * Math.pow(b / a, rand());
+  // 刃が入っていく「シャ」: 2〜3回の束に分かれて割れ、終わりへ向けて強くなる
+  const knots = [rand() * .25, .35 + rand() * .2, .7 + rand() * .15];
+  for (let i = 0; i < v.cracks; i++) {
+    const u = rand() < .6 ? clamp(knots[rand() * 3 | 0] + (rand() + rand() - 1) * .13, 0, .98) : rand();
+    crack(u * snap, pitch(v.lo, v.hi), Math.min(1, .1 / Math.sqrt(rand() + .012)) * (.4 + .6 * u) * .85, .00016 + rand() * rand() * .0009);
+  }
+  const top = a => a.reduce((m, q) => Math.max(m, Math.abs(q)), 1e-6), g0 = .62 / top(out); for (let i = 0; i < n; i++) out[i] *= g0;
+  // 断ち切る「キッ」: 数msに集中した強い破裂
+  for (let i = 0; i < 22; i++) crack(snap + rand() * rand() * v.snap * .16, pitch(v.lo * .75, v.hi * .8), .12 + rand() * .3, .0003 + rand() * .0009);
+  // 切れたあとに残る、ぱらぱらとした細片
+  for (let i = 0; i < v.cracks * .14; i++) crack(snap + .006 + rand() * rand() * v.snap * 1.1, pitch(v.lo * 1.4, v.hi), .04 + rand() * rand() * .3, .00015 + rand() * .0004);
+  // 刃と身がこすれる薄い音(高域のノイズ)
+  let l1 = 0, l2 = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, w = rand() * 2 - 1; l1 += (w - l1) * .42; const h = w - l1; l2 += (h - l2) * .42;
+    out[i] += (h - l2) * v.hiss * 1.6 * (t < snap ? Math.pow(t / snap, 1.5) : Math.exp(-(t - snap) * 150));
+  }
+  // まな板: 短いノイズで叩いた木の響き。すぐ減衰する共鳴を不揃いに並べる
+  const wood = new Float32Array(n), at = snap * sr + 40 | 0, hit = Math.round(sr * .0016), ex = new Float32Array(hit); for (let i = 0; i < hit; i++) ex[i] = (rand() * 2 - 1) * Math.sin(Math.PI * (i + .5) / hit);
+  for (let k = 0; k < 13; k++) {
+    const f = v.low * Math.pow(1.27 + rand() * .06, k) * (.95 + rand() * .1), tau = (.0095 + rand() * .004) / Math.pow(1 + k * .45, .6), R = Math.exp(-1 / (tau * sr)), c = 2 * R * Math.cos(2 * Math.PI * f / sr), gk = Math.pow(.9, k) * Math.sin(2 * Math.PI * f / sr) * (.7 + rand() * .6);
+    let y1 = 0, y2 = 0;
+    for (let i = at; i < n; i++) { const y = (i - at < hit ? ex[i - at] : 0) + c * y1 - R * R * y2; y2 = y1; y1 = y; wood[i] += y * gk; }
+  }
+  const mix = v.board * top(out) / top(wood); for (let i = at; i < n; i++) out[i] += wood[i] * mix;
+  let peak = 0, dc = 0, px = 0;
+  for (let i = 0; i < n; i++) { const w = out[i]; dc = w - px + .985 * dc; px = w; out[i] = dc * Math.min(1, (n - i) / 300); peak = Math.max(peak, Math.abs(out[i])); }
+  for (let i = 0; i < n; i++) out[i] *= v.peak / peak;
+  out.snap = snap;
+  return out;
+}
+let ac = null, bus = null, bank = null, samples = null, muted = false, lastVoice = 0;
+let acOut = null;
+function soundGraph(ctx) {               // 音の通り道。画面での再生と書き出しで共用
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -5; comp.ratio.value = 6; comp.attack.value = .001; comp.release.value = .05;
+  const bus = ctx.createGain(); bus.gain.value = .95; bus.connect(comp); comp.connect(ctx.destination);
+  const room = ctx.createConvolver(), ir = ctx.createBuffer(2, ctx.sampleRate * .09 | 0, ctx.sampleRate), wet = ctx.createGain();   // 小さな台所くらいの響き
+  for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < d.length; i++) { l += (Math.random() * 2 - 1 - l) * .7; d[i] = l * Math.exp(-i / d.length * 6); } }
+  room.buffer = ir; wet.gain.value = .12; bus.connect(room); room.connect(wet); wet.connect(comp);
+  const bank = samples.map(a => a.map(s => { const b = ctx.createBuffer(1, s.length, 44100); b.getChannelData(0).set(s); return b; }));
+  return { bus, bank, comp };
+}
+function strike(ctx, bus, bank, q, when) {
+  const s = ctx.createBufferSource(), a = ctx.createGain();
+  s.buffer = bank[q.z][q.v]; s.playbackRate.value = q.rate; a.gain.value = q.gain; s.connect(a);
+  if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = q.pan; a.connect(p); p.connect(bus); } else a.connect(bus);
+  s.start(when);
+}
+function wakeAudio() {                   // 音はタップの中でしか始められない
+  try {
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); const q = soundGraph(ac); bus = q.bus; bank = q.bank; acOut = q.comp; if (muted) bus.gain.value = 0; }
+    if (ac.state !== 'running') ac.resume().catch(() => {});
+  } catch { ac = null; }
+}
+function chopSound(ahead, x) {           // ahead: 刃が落ちるまでの時間(ms)。「キッ」が落ちる瞬間に重なるよう先に予約する
+  const file = rec && !rec.live; if (muted || (!file && (!ac || ac.state !== 'running'))) return;
+  lastVoice = (lastVoice + 1 + (Math.random() * 6 | 0)) % 8;   // 同じ音を続けて使わない
+  const q = { z: level < 5 ? 0 : level < 9 ? 1 : 2, v: lastVoice, rate: .93 + Math.random() * .14 + (level % 4) * .03, gain: .72 + Math.random() * .28, pan: clamp(x / bw, -.5, .5) * .7 };
+  const wait = ahead / 1000 - samples[q.z][q.v].snap / q.rate;
+  if (file) rec.hits.push({ ...q, at: rec.t + wait }); else strike(ac, bus, bank, q, ac.currentTime + Math.max(0, wait));
+}
+
+/* ---------- 包丁 ---------- */
+const blade = { L: 1, B: .42 };
+const CHOP = [780, 680, 540, 490, 360, 340, 228, 215, 142, 134, 72, 67, 38];   // 1回刻む時間(ms)
+function cutPlan(k) {                    // 段階 k → k+1。縦の線か横の線、どちらか一方だけを切る
+  const a = mips[k], b = mips[k + 1], vert = b.n > a.n, N = vert ? a.n : a.m, ext = vert ? bw : bh;
+  const edge = i => -ext / 2 + i * ext / N;                    // i 回刻んだあと、どこまで切れたか
+  return {
+    vert, N, edge, line: i => edge(i + .5),                    // i 回目に刃が落ちる位置
+    d: vert ? [1, 0] : [0, -1],                                // 縦切りは左→右、横切りは手前→奥
+    pose: (q, z) => vert ? { x: q, y: bh / 2 + .1, a: -Math.PI / 2, z } : { x: bw / 2 + .09, y: -q, a: -Math.PI, z }
+  };
+}
+const offPose = () => ({ x: bw / 2 + .75, y: bh / 2 + 1.1, a: -2.25, z: heightOf() + .5 });
+const mixPose = (p, q, t) => ({ x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t), a: lerp(p.a, q.a, t), z: lerp(p.z, q.z, t) + Math.sin(Math.PI * t) * .1 });
+
+function drawKnife(K) {                  // K: 刃元の位置, 向き, 刃先の高さ
+  const h = heightOf(), { L, B } = blade, t = [Math.cos(K.a), Math.sin(K.a)], n = [-t[1], t[0]], low = Math.max(K.z, h), hi = Math.max(K.z + B, h + .02);
+  const P = (a, z, o = 0) => proj(K.x + t[0] * a + n[0] * o, K.y + t[1] * a + n[1] * o, z);
+  const Sh = (a, z, base = h) => proj(K.x + t[0] * a + (z - base) * SHX, K.y + t[1] * a + (z - base) * SHY, base);
+  const poly = pts => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); };
+  const tip = Math.max(K.z + B * .42, low), face = f => [f(0, low), f(L * .92, low), f(L * .985, lerp(low, tip, .5)), f(L, tip), f(L * .97, lerp(tip, hi, .7)), f(L * .9, hi), f(0, hi)];
+  g.save(); g.lineJoin = 'round';
+  // 影: 刃はブロックの上に、柄はテーブルに落ちる
+  g.fillStyle = 'rgba(38,14,6,.36)'; poly(face((a, z) => Sh(a, z))); g.fill();
+  const ax = K.z + B * .55, R = .062; let p = Sh(-.02, ax, 0), q = Sh(-.85, ax, 0);
+  g.strokeStyle = 'rgba(60,32,10,.3)'; g.lineCap = 'round'; g.lineWidth = R * 2 * p[2]; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke();
+  // 柄と口金(円柱)
+  const cyl = (a0, a1, r0, r1, st, round) => {
+    const p = P(a0, ax), q = P(a1, ax), l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = -(q[1] - p[1]) / l, uy = (q[0] - p[0]) / l, w0 = r0 * p[2], w1 = r1 * q[2];
+    const k = g.createLinearGradient(p[0] - ux * w0, p[1] - uy * w0, p[0] + ux * w0, p[1] + uy * w0), flip = ux + uy * .4 < 0; st.forEach((c, i) => { const o = i / (st.length - 1); k.addColorStop(flip ? 1 - o : o, c); });
+    g.fillStyle = k; g.beginPath(); g.moveTo(p[0] - ux * w0, p[1] - uy * w0); g.lineTo(q[0] - ux * w1, q[1] - uy * w1);
+    if (round) { const e = P(a1 - r1 * 1.1, ax); g.quadraticCurveTo(e[0] - ux * w1, e[1] - uy * w1, e[0], e[1]); g.quadraticCurveTo(e[0] + ux * w1, e[1] + uy * w1, q[0] + ux * w1, q[1] + uy * w1); }
+    else g.lineTo(q[0] + ux * w1, q[1] + uy * w1);
+    g.lineTo(p[0] + ux * w0, p[1] + uy * w0); g.closePath(); g.fill();
+  };
+  cyl(-.13, -.95, .056, .066, ['#0d5a31', '#1a8f50', '#5fd192', '#1c9553', '#0f6a3a', '#07401f'], true);
+  cyl(.055, -.15, .05, .058, ['#b9b9b2', '#f2f2ec', '#ffffff', '#e6e6df', '#b4b4ac', '#8f8f86']);
+  // 刃の面: つや消しの鋼
+  p = P(0, hi); q = P(L, hi);
+  let k = g.createLinearGradient(p[0], p[1], q[0], q[1]);
+  [[0, '#8f928f'], [.16, '#b9bcb8'], [.3, '#9da09d'], [.47, '#c9ccc8'], [.6, '#a6a9a6'], [.8, '#bfc2be'], [1, '#989b98']].forEach(([o, c]) => k.addColorStop(o, c));
+  g.globalAlpha = .95; g.fillStyle = k; poly(face((a, z) => P(a, z))); g.fill(); g.globalAlpha = 1;
+  // 切り刃の細い光
+  if (K.z > h) { p = P(0, low); q = P(L * .92, low); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.1 * dpr; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }
+  // 背(上から見える厚み)
+  const th = .0085; poly([P(0, hi, -th), P(L * .9, hi, -th * .8), P(L * .9, hi, th * .8), P(0, hi, th)]); g.fillStyle = '#eef0ec'; g.fill();
+  p = P(0, hi, th); q = P(L * .9, hi, th * .8); g.strokeStyle = 'rgba(70,72,70,.55)'; g.lineWidth = .8 * dpr; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke();
+  g.restore();
+}
+
+/* ---------- アニメーション ---------- */
+let anim = null, exit = null, knife = null, fade = null, raf = 0, last = 0, cam = 0, camTo = 0;
+const kick = () => { if (!raf && !rec) raf = requestAnimationFrame(frame); };
+const smooth = t => t * t * (3 - 2 * t);
+function moveCamera() {                  // 切っているあいだ、ゆっくり寄りながらわずかに回る
+  $('scene').style.transform = calm ? '' : `rotate(${lerp(1.1, -1.3, cam).toFixed(3)}deg) scale(${lerp(.985, 1.045, cam).toFixed(4)})`;
+}
+function play() {                        // タップで開始。あとは最後まで自動で進む
+  if (playing || level) return;
+  playing = true; fade = null; knife = offPose(); $('again').disabled = false; $('hint').classList.add('off');
+  setCutting(true);
+  last = 0; kick();
+}
+function beginCut() {
+  const plan = cutPlan(level);
+  anim = { plan, next: ready[level + 1], t: 0, io: calm ? 380 : level ? 330 : 520, chop: calm ? 60 : CHOP[level], N: calm ? 1 : plan.N, snd: 0, hit: 0, from: knife, up: clamp(CHOP[level] / 2400, .035, .17) };
+}
+function finishCut() {
+  const old = layer; level++; layer = anim.next; ready[level] = null; anim = null;
+  old.cv.width = old.cv.height = 0;            // iOS のために使い終わったCanvasを解放
+  cv.dataset.level = level;
+  if (level >= LAST) { playing = false; poke(0, 0, .02); exit = { t: 0, from: knife }; $('again').classList.add('call'); }
+}
+function clipBehind(P, q, h, rest) {           // 刃が通り過ぎた側だけを切り抜く。手前の側面にも沿わせる
+  const M = Math.max(bw, bh) * 1.1, e = bh / 2;
+  const pts = P.vert ? [proj(-M, -M, h), proj(q, -M, h), proj(q, e, h), proj(q, e, 0), proj(q, M, 0), proj(-M, M, 0)] : [proj(-M, -q, h), proj(M, -q, h), proj(M, M, h), proj(-M, M, h)];
+  g.beginPath(); if (rest) g.rect(-W, -H, W * 3, H * 3); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.clip('evenodd');   // rest: 逆に、まだ切っていない側
+}
+function frame(ts) {
+  raf = 0;
+  const dt = last ? Math.min(.05, (ts - last) / 1000) : 0; last = ts;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.drawImage(base, 0, 0);
+  clock += dt; waves = waves.filter(o => clock - o.t < 1.7);
+  if (playing && !anim && ready[level + 1]) beginCut();
+  if (playing) camTo = Math.min(1, camTo + dt / 24.5); else if (level) camTo = Math.min(1.12, camTo + dt / 60);
+  cam += (camTo - cam) * (1 - Math.exp(-dt * 4)); moveCamera();
+  if (anim) {
+    const A = anim, P = A.plan, h = heightOf(), HIT = .64; A.t += dt * 1000;
+    const c = (A.t - A.io) / A.chop, i = clamp(Math.floor(c), 0, A.N - 1), f = clamp(c - i, 0, 1), hit = c < 0 ? 0 : Math.min(A.N, i + (f >= HIT ? 1 : 0));
+    while (A.snd < A.N) {                // 100ms先までに落ちる刃の音を予約
+      const ahead = A.io + (A.snd + HIT) * A.chop - A.t; if (ahead > 100) break;
+      chopSound(ahead, P.vert ? P.line(A.snd) : 0); A.snd++;
+    }
+    while (A.hit < hit) chopWave(P, A.hit++);
+    if (hit >= A.N) drawStage(A.next); else if (hit) drawCut(A, hit); else drawStage(layer);
+    if (!calm) {
+      const up = h + A.up;
+      if (c < 0) knife = mixPose(A.from, P.pose(P.line(0), up), smooth(clamp(A.t / A.io, 0, 1)));   // 向きを変えながら次の位置へ
+      else {                             // 抜いて → 次の線へ → 落とす、をくり返す
+        const u = clamp(f / HIT, 0, 1), x = i ? lerp(P.line(i - 1), P.line(i), smooth(clamp((u - .2) / .55, 0, 1))) : P.line(0);
+        const z = f >= HIT ? 0 : i ? up * Math.sin(Math.PI * Math.pow(u, .8)) : up * (1 - u * u * u) + (u < .45 ? Math.sin(u / .45 * Math.PI) * .03 : 0);
+        knife = P.pose(x, z);
+      }
+      drawKnife(knife);
+    }
+    if (A.t >= A.io + A.chop * A.N) finishCut();
+  } else {
+    drawStage(layer);
+    if (fade) { fade.t += dt; const k = clamp(fade.t / .38, 0, 1); g.globalAlpha = 1 - smooth(k); g.drawImage(fade.old, 0, 0); g.globalAlpha = 1; if (k >= 1) fade = null; }
+    if (exit) { exit.t += dt; const k = clamp(exit.t / .6, 0, 1); if (!calm) drawKnife(mixPose(exit.from, offPose(), k * k)); if (k >= 1) { exit = knife = null; caption(); setCutting(false); } }
+    else if (playing && knife && !calm) drawKnife(knife);
+  }
+  if (anim || playing || fade || exit || waves.length || Math.abs(camTo - cam) > .002 || (level && camTo < 1.12)) kick(); else last = 0;
+}
+
+/* ---------- 操作 ---------- */
+let press = null, tipTimer = 0;
+const bare = () => document.body.classList.contains('bare');
+function tapped(pt) {                    // 画面のタップ: 設定を閉じる → 開始 → 隠したボタンを戻す、の順に判断
+  if (rec) return;
+  $('tip').classList.remove('on');
+  if (!$('panel').hidden) return panel(false);
+  if (pt) poke(...unproj(pt[0], pt[1], heightOf()));      // 触れたところからプルンと揺れる
+  else poke(0, 0);
+  if (!raf) { last = 0; kick(); }
+  if (!playing && !level) play();
+  else if (bare()) document.body.classList.remove('bare');
+}
+$('hide').addEventListener('click', () => {
+  if (!$('panel').hidden) panel(false);
+  document.body.classList.add('bare'); cv.focus({ preventScroll: true });
+  $('tip').firstElementChild.textContent = playing || level ? T.tipBack : T.tipStart;
+  $('tip').classList.add('on'); clearTimeout(tipTimer); tipTimer = setTimeout(() => $('tip').classList.remove('on'), 2200);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('bare'); });
+for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(t, wakeAudio, { passive: true });
+/* 完成したときに浮かび上がる文字 */
+let words = { on: true, text: CAPTION };
+try { const w = JSON.parse(localStorage.getItem('kiru-mosaic-words')); if (w && typeof w.text === 'string') words = { on: !!w.on, text: w.text }; } catch {}
+function caption() {                     // 完成して包丁が去ったあとだけ出す
+  if (rec) { rec.capAt = rec.t; return; }
+  const show = level >= LAST && !exit && words.on && words.text.trim() !== '';
+  if (words.text.trim()) $('cap').textContent = words.text.trim();
+  placeCaption(); $('cap').classList.toggle('on', show);
+}
+function placeCaption() {                // 絵の中央に、はみ出さない大きさで置く
+  const p = proj(0, 0, heightOf()), el = $('cap'), w = bw * p[2] / dpr, h = bh * S * p[2] / dpr;
+  el.style.left = p[0] / dpr + 'px'; el.style.top = p[1] / dpr + 'px'; el.style.fontSize = '100px';
+  el.style.fontSize = Math.min(w * .17, h * .2, 100 * w * .86 / Math.max(1, el.offsetWidth), 100 * h * .8 / Math.max(1, el.offsetHeight)).toFixed(1) + 'px';
+}
+function panel(open) {
+  $('panel').hidden = !open; $('words').setAttribute('aria-expanded', open);
+  if (!open) { $('capText').blur(); resized(); }
+}
+const syncWords = () => { $('capOn').checked = words.on; $('capText').value = words.text; $('capText').disabled = !words.on; };
+const saveWords = () => { try { localStorage.setItem('kiru-mosaic-words', JSON.stringify(words)); } catch {} caption(); };
+$('words').addEventListener('click', () => panel($('panel').hidden));
+$('close').addEventListener('click', () => { panel(false); $('words').focus({ preventScroll: true }); });
+$('capOn').addEventListener('change', () => { words.on = $('capOn').checked; syncWords(); saveWords(); });
+$('capText').addEventListener('input', () => { words.text = $('capText').value; saveWords(); });
+$('panel').addEventListener('keydown', e => { if (e.key === 'Escape' && !e.isComposing) { panel(false); $('words').focus(); } });
+syncWords(); applyLang(lang);
+$('snd').addEventListener('click', () => { muted = !muted; $('snd').setAttribute('aria-pressed', !muted); if (bus) bus.gain.value = muted ? 0 : .95; });
+cv.addEventListener('pointerdown', e => { if (!e.button) press = e.pointerId; });
+for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (e.pointerId === press) { press = null; if (t === 'pointerup') { const b = $('scene').getBoundingClientRect(); tapped([(e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * H]); } } });
+cv.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); tapped(); } });
+// スクロール・ピンチズーム・ダブルタップ拡大・長押しメニューを止める
+for (const t of ['touchstart', 'touchmove']) document.addEventListener(t, e => { if ((t === 'touchmove' && !$('out').contains(e.target) || e.target === cv) && e.cancelable) e.preventDefault(); }, { passive: false });
+for (const t of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'dragstart']) document.addEventListener(t, e => { if (e.target !== $('capText') && !$('out').contains(e.target)) e.preventDefault(); }, { passive: false });
+addEventListener('wheel', e => e.preventDefault(), { passive: false });
+
+function goBack(crossfade) {
+  const old = crossfade && !calm && newCanvas(W, H); if (old) old.getContext('2d').drawImage(cv, 0, 0);
+  buildBase(); waves = [];
+  anim = exit = knife = null; playing = false; camTo = 0; level = 0; $('cap').classList.remove('on'); cv.dataset.level = 0;
+  setCutting(false);
+  $('hint').classList.remove('off');
+  layer = now(0); fade = old ? { old, t: 0 } : null; last = 0; poke(0, 0, .03);   // 置いた瞬間にぷるん
+  $('again').disabled = true; $('again').classList.remove('call');
+  prepare(); kick();
+}
+$('again').addEventListener('click', () => goBack(true));
+$('pick').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try { loadPhoto(await decode(f)); hintError = false; $('hint').textContent = T.hint; }
+  catch { $('hint').classList.remove('off'); hintError = true; $('hint').textContent = T.hintError; }
+});
+async function decode(f) {
+  const url = URL.createObjectURL(f);
+  try { const im = new Image(); im.src = url; await new Promise((ok, ng) => { im.onload = ok; im.onerror = ng; }); return shrink(im, im.naturalWidth, im.naturalHeight); }
+  catch { const b = await createImageBitmap(f); return shrink(b, b.width, b.height); }
+  finally { URL.revokeObjectURL(url); }
+}
+function shrink(im, w, h) {              // 極端に細長い画像は中央を使い、長辺1600pxまでに縮小
+  if (!w || !h) throw 0;
+  const cw = Math.min(w, h * 2.4), ch = Math.min(h, w * 2.4), k = Math.min(1, 1600 / Math.max(cw, ch));
+  const c = newCanvas(Math.round(cw * k), Math.round(ch * k)), x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high';
+  x.drawImage(im, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, c.width, c.height);
+  return c;
+}
+function loadPhoto(c) { photo = c; isSample = false; analyse(); fit(); drawTable(); goBack(false); }
+
+/* ---------- 動画の書き出し ----------
+   画面とは別の大きさで1コマずつ計算して描き、MP4にまとめる(再生より速いことも遅いこともあるが、コマ落ちしない)。
+   その方式が使えないブラウザでは、再生しながら録画する */
+let rec = null;                          // 書き出し中の状態
+const nap = ms => new Promise(r => setTimeout(r, ms));
+const port = new MessageChannel(); let wake = null; port.port1.onmessage = () => { const f = wake; wake = null; if (f) f(); };
+const breathe = () => new Promise(r => { wake = r; port.port2.postMessage(0); });
+
+const FRAMES = [[1080, 1920], [1080, 1440], [1080, 1080], [1440, 1080], [1920, 1080]];
+function frameSize() {                   // 絵の縦横に近い画面の形を選ぶ
+  const a = photo.width / photo.height / .92, off = f => Math.abs(Math.log(f[0] / f[1] / a));
+  return FRAMES.reduce((p, q) => off(q) < off(p) ? q : p);
+}
+function totalTime() {                   // できあがりの長さ(秒)の見積もり
+  let t = 700 + 600; for (let k = 0; k < LAST; k++) t += (k ? 330 : 520) + CHOP[k] * cutPlan(k).N;
+  return t / 1000 + (words.on && words.text.trim() ? CAP.wait + CAP.fade + CAP.hold : CAP.none);
+}
+const CAP = { wait: .3, fade: 2.5, hold: 1.8, none: 1.6 };
+
+function captionImage() {                // 文字を影ごと1枚の絵にしておく
+  const text = words.on ? words.text.trim() : ''; if (!text) return null;
+  const p = proj(0, 0, heightOf()), w = bw * p[2], h = bh * S * p[2], lines = text.split('\n'), family = getComputedStyle(document.body).fontFamily;
+  const c = newCanvas(W, H), x = c.getContext('2d'); x.font = `700 100px ${family}`;
+  const wide = Math.max(1, ...lines.map(l => x.measureText(l).width)), size = Math.min(w * .17, h * .2, 100 * w * .86 / wide, h * .8 / (lines.length * 1.35));
+  x.font = `700 ${size}px ${family}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
+  for (const [blur, dy, col] of [[.5, .06, 'rgba(42,16,5,.7)'], [.14, .04, 'rgba(42,16,5,.8)'], [.06, 0, '#3a1808']]) {
+    x.shadowBlur = size * blur; x.shadowOffsetY = size * dy; x.shadowColor = col;
+    lines.forEach((l, i) => x.fillText(l, p[0], p[1] + (i - (lines.length - 1) / 2) * size * 1.35));
+  }
+  return c;
+}
+function compose() {                     // テーブル・ブロック・文字をカメラの動きごと1枚に重ねる
+  const x = rec.x, { w, h } = rec;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.fillStyle = '#e6cda6'; x.fillRect(0, 0, w, h);
+  x.translate(w / 2, h / 2); x.rotate(lerp(1.1, -1.3, cam) * Math.PI / 180); const s = lerp(.985, 1.045, cam); x.scale(s, s); x.translate(-W / 2, -H / 2);
+  x.drawImage(table, 0, 0); x.drawImage(cv, 0, 0);
+  if (rec.capAt !== null && rec.cap) { const k = clamp((rec.t - rec.capAt - CAP.wait) / CAP.fade, 0, 1); if (k) { x.globalAlpha = smooth(k); x.drawImage(rec.cap, 0, 0); } }
+  /* 書き出した動画だけ、左下にCRMの透かしを入れる(画面表示には出ない) */
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1;
+  const size = Math.round(Math.min(w, h) * .045), margin = Math.round(Math.min(w, h) * .035);
+  x.font = `700 ${size}px ${getComputedStyle(document.body).fontFamily}`; x.textAlign = 'left'; x.textBaseline = 'bottom';
+  x.shadowBlur = size * .18; x.shadowOffsetY = size * .04; x.shadowColor = 'rgba(0,0,0,.45)';
+  x.lineWidth = Math.max(1, size * .08); x.strokeStyle = 'rgba(0,0,0,.35)'; x.strokeText('CRM', margin, h - margin);
+  x.fillStyle = 'rgba(255,255,255,.72)'; x.fillText('CRM', margin, h - margin);
+  x.shadowBlur = 0; x.shadowOffsetY = 0;
+}
+function advance(t, ms) {                // 時刻t(秒)の1コマを作る。終わりならtrue
+  rec.t = t;
+  if (!rec.started && t >= .7) { rec.started = true; poke(0, 0); play(); last = ms - 1000 / rec.fps; }
+  frame(ms); compose();
+  return rec.capAt !== null && t - rec.capAt > (rec.cap ? CAP.wait + CAP.fade + CAP.hold : CAP.none);
+}
+const waiting = () => (playing || !rec.started) && !anim && level < LAST && !ready[level + 1];
+function progress() { const p = clamp(rec.t / rec.total, 0, 1) * (rec.live ? 1 : .97); $('bar').style.transform = `scaleX(${p})`; $('state').textContent = T.exporting(Math.floor(p * 100)); }
+
+/* MP4の箱づめ */
+const bytes = (...p) => { p = p.map(q => typeof q === 'string' ? Uint8Array.from(q, c => c.charCodeAt(0)) : q instanceof Uint8Array ? q : Uint8Array.from(q)); const o = new Uint8Array(p.reduce((n, q) => n + q.length, 0)); let i = 0; for (const q of p) { o.set(q, i); i += q.length; } return o; };
+const u16 = v => [v >> 8 & 255, v & 255], u32 = v => [v >>> 24, v >>> 16 & 255, v >>> 8 & 255, v & 255], u32s = a => { const o = new Uint8Array(a.length * 4), d = new DataView(o.buffer); a.forEach((v, i) => d.setUint32(i * 4, v)); return o; };
+const box = (type, ...p) => { const b = bytes(...p); return bytes(u32(b.length + 8), type, b); }, full = (type, v, f, ...p) => box(type, [v, f >> 16, f >> 8 & 255, f & 255], ...p);
+const runs = a => { const o = []; for (const v of a) { if (o.length && o[o.length - 1][1] === v) o[o.length - 1][0]++; else o.push([1, v]); } return o; };
+const MATRIX = u32s([65536, 0, 0, 0, 65536, 0, 0, 0, 0x40000000]);
+function videoEntry(v) {
+  const cs = v.config.colorSpace || {}, P = { bt709: 1, bt470bg: 5, smpte170m: 6 }, T = { bt709: 1, smpte170m: 6, 'iec61966-2-1': 13 }, M = { rgb: 0, bt709: 1, bt470bg: 5, smpte170m: 6 };
+  const colr = cs.matrix in M ? box('colr', 'nclx', u16(P[cs.primaries] || 1), u16(T[cs.transfer] || 1), u16(M[cs.matrix]), [cs.fullRange ? 128 : 0]) : [];
+  return box('avc1', [0, 0, 0, 0, 0, 0], u16(1), new Uint8Array(16), u16(v.w), u16(v.h), u32(0x480000), u32(0x480000), u32(0), u16(1), new Uint8Array(32), u16(24), [255, 255], box('avcC', new Uint8Array(v.config.description)), colr);
+}
+function aacSetup(d) {                   // AACの設定情報。Safariは余計な外箱ごと渡してきて、そのまま入れると音が消えるので中身だけ取り出す
+  if (d && d.length <= 5 && d[0] >> 3 === 2) return d;
+  if (d) for (let i = 0; i < d.length - 3; i++) if (d[i] === 5) { let j = i + 1; while (d[j] === 0x80) j++; const n = d[j], q = d.subarray(j + 1, j + 1 + n); if (n >= 2 && n <= 5 && q.length === n && q[0] >> 3 === 2) return q; }
+  return Uint8Array.from([0x11, 0x90]);  // AAC-LC, 48kHz, ステレオ
+}
+const rawAac = b => b.length > 7 && b[0] === 255 && (b[1] & 0xf6) === 0xf0 ? b.subarray(b[1] & 1 ? 7 : 9) : b;   // 先頭に付くことがある見出しを外す
+function audioEntry(a) {
+  const head = [[0, 0, 0, 0, 0, 0], u16(1), new Uint8Array(8), u16(2), u16(16), u32(0), u32(a.rate * 65536 >>> 0)], d = a.config.description ? new Uint8Array(a.config.description) : null;
+  if (a.codec === 'opus') { const s = d ? d[10] | d[11] << 8 : 312; a.skip = s; return box('Opus', ...head, box('dOps', [0, 2], u16(s), u32(a.rate), u16(0), [0])); }
+  const asc = aacSetup(d); a.skip = 1024;
+  const tag = (t, ...p) => { const b = bytes(...p); return bytes([t, b.length], b); };
+  return box('mp4a', ...head, full('esds', 0, 0, tag(3, u16(2), [0], tag(4, [0x40, 0x15, 0, 0, 0], u32(192000), u32(160000), tag(5, asc)), tag(6, [2]))));
+}
+function muxMP4(v, a) {
+  const TS = 90000, step = v ? TS / v.fps : 0, order = v ? v.samples.map(s => Math.round(s.ts * v.fps / 1e6)) : [], late = Math.max(0, ...order.map((p, i) => i - p)), tracks = [];
+  if (v) tracks.push({ id: 1, scale: TS, samples: v.samples, durs: v.samples.map(() => step), entry: videoEntry(v), video: true, skip: late * step });
+  if (a) { const entry = audioEntry(a); tracks.push({ id: 2, scale: a.rate, samples: a.samples, durs: a.samples.map(s => a.codec === 'opus' ? Math.round((s.dur || 20000) * a.rate / 1e6) : 1024), entry, skip: a.skip }); }
+  const secs = v ? v.samples.length / v.fps : a.samples.length * 1024 / a.rate;
+  const chunks = []; for (const t of tracks) { t.at = 0; t.time = 0; t.chunks = []; }
+  for (let s = .5; tracks.some(t => t.at < t.samples.length); s += .5) for (const t of tracks) {   // 映像と音を0.5秒ずつ交互に並べる
+    const from = t.at; while (t.at < t.samples.length && t.time / t.scale < s) t.time += t.durs[t.at++];
+    if (t.at > from) { const c = { from, n: t.at - from, off: 0, t }; t.chunks.push(c); chunks.push(c); }
+  }
+  const moov = () => box('moov', full('mvhd', 0, 0, u32s([0, 0, 1000, Math.round(secs * 1000), 65536]), u16(256), new Uint8Array(10), MATRIX, new Uint8Array(24), u32(3)), ...tracks.map(t => {
+    const total = t.durs.reduce((p, q) => p + q, 0), stsc = []; t.chunks.forEach((c, i) => { if (!i || stsc[stsc.length - 2] !== c.n) stsc.push(i + 1, c.n, 1); });
+    const stbl = [full('stsd', 0, 0, u32(1), t.entry), (r => full('stts', 0, 0, u32(r.length), u32s(r.flat())))(runs(t.durs))];
+    if (t.video) { const key = t.samples.flatMap((s, i) => s.key ? [i + 1] : []); stbl.push(full('stss', 0, 0, u32(key.length), u32s(key))); if (late) { const r = runs(order.map((p, i) => (p - i + late) * step)); stbl.push(full('ctts', 0, 0, u32(r.length), u32s(r.flat()))); } }
+    stbl.push(full('stsc', 0, 0, u32(stsc.length / 3), u32s(stsc)), full('stsz', 0, 0, u32(0), u32(t.samples.length), u32s(t.samples.map(s => s.data.length))), full('stco', 0, 0, u32(t.chunks.length), u32s(t.chunks.map(c => c.off))));
+    return box('trak', full('tkhd', 0, 3, u32s([0, 0, t.id, 0, Math.round(secs * 1000), 0, 0]), u16(0), u16(t.video ? 0 : 1), u16(t.video ? 0 : 256), u16(0), MATRIX, u32(t.video ? v.w * 65536 : 0), u32(t.video ? v.h * 65536 : 0)),
+      t.skip ? box('edts', full('elst', 0, 0, u32s([1, Math.round(secs * 1000), t.skip, 65536]))) : [],
+      box('mdia', full('mdhd', 0, 0, u32s([0, 0, t.scale, total]), u16(0x55c4), u16(0)), full('hdlr', 0, 0, u32(0), t.video ? 'vide' : 'soun', new Uint8Array(12), t.video ? 'Video\0' : 'Sound\0'),
+        box('minf', t.video ? full('vmhd', 0, 1, new Uint8Array(8)) : full('smhd', 0, 0, new Uint8Array(4)), box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1))), box('stbl', ...stbl))));
+  }));
+  const ftyp = box('ftyp', 'isom', u32(512), 'isomiso2avc1mp41'); let off = ftyp.length + moov().length + 8; const start = off;
+  for (const c of chunks) { c.off = off; for (let i = 0; i < c.n; i++) off += c.t.samples[c.from + i].data.length; }
+  return new Blob([ftyp, moov(), bytes(u32(off - start + 8), 'mdat'), ...chunks.flatMap(c => c.t.samples.slice(c.from, c.from + c.n).map(s => s.data))], { type: 'video/mp4' });
+}
+const taken = c => { const data = new Uint8Array(c.byteLength); c.copyTo(data); return { data, ts: c.timestamp, dur: c.duration, key: c.type === 'key' }; };
+
+async function pickVideo(w, h) {
+  if (!window.VideoEncoder || !window.VideoFrame) return null;
+  for (const fps of [60, 30]) for (const codec of ['avc1.64002a', 'avc1.4d002a', 'avc1.42002a', 'avc1.640028', 'avc1.420028']) {
+    const c = { codec, width: w, height: h, framerate: fps, bitrate: Math.round(w * h * (fps === 60 ? 6.2 : 4.4)), avc: { format: 'avc' } };
+    try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch {}
+  }
+  return null;
+}
+async function pickAudio(codec) {
+  const c = { codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 160000 };
+  try { return window.AudioEncoder && (await AudioEncoder.isConfigSupported(c)).supported ? c : null; } catch { return null; }
+}
+const LIVE = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,opus', 'video/mp4', 'video/webm;codecs=h264,opus', 'video/webm'];
+const liveType = list => window.MediaRecorder && rec.out.captureStream ? list.find(t => MediaRecorder.isTypeSupported(t)) : null;
+
+async function encodeSound(conf, secs, hits) { // 記録しておいた刃の音を、まとめて音声にする
+  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext, ctx = new Off(2, Math.ceil(secs * 48000), 48000), room = soundGraph(ctx);
+  for (const q of hits) strike(ctx, room.bus, room.bank, q, Math.max(0, q.at));
+  const buf = await ctx.startRendering(); let top = 0; for (let k = 0; k < 2; k++) for (const q of buf.getChannelData(k)) top = Math.max(top, Math.abs(q));
+  const up = top ? Math.min(3, .89 / top) : 1, out = {   // いちばん大きい音を基準に音量を揃える
+    rate: 48000, codec: conf.codec, samples: [], config: {} }; let err = null;
+  const enc = new AudioEncoder({ output: (c, m) => { if (m && m.decoderConfig) out.config = m.decoderConfig; const q = taken(c); if (conf.codec !== 'opus') q.data = rawAac(q.data); out.samples.push(q); }, error: e => { err = e; } });
+  enc.configure(conf);
+  for (let i = 0; i < buf.length; i += 9600) {
+    const n = Math.min(9600, buf.length - i), data = new Float32Array(n * 2); for (let k = 0; k < 2; k++) data.set(buf.getChannelData(k).subarray(i, i + n).map(q => q * up), k * n);
+    const a = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i / .048), data }); enc.encode(a); a.close();
+    if (err) throw err;
+  }
+  await enc.flush(); enc.close(); if (err) throw err;
+  return out;
+}
+async function soundWorks(conf) {        // 本番の前に1秒だけ音を書き出して読み戻し、ちゃんと鳴るか確かめる
+  if (!conf) return null;
+  const test = async () => {
+    const a = await encodeSound(conf, 1, [{ z: 0, v: 0, rate: 1, gain: 1, pan: 0, at: .3 }]), Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const file = await muxMP4(null, a).arrayBuffer(), got = await new Promise((ok, ng) => { const p = new Off(2, 48000, 48000).decodeAudioData(file, ok, ng); if (p && p.catch) p.catch(ng); });
+    return got.duration > .8 && got.getChannelData(0).some(q => Math.abs(q) > .1);
+  };
+  try { return await Promise.race([test(), nap(6000)]) ? conf : null; } catch (e) { console.warn(e); return null; }
+}
+async function renderFile(vc, sc) {      // 1コマずつ計算して書き出す
+  const v = { w: rec.w, h: rec.h, fps: vc.framerate, samples: [], config: null }; let err = null, n = 0;
+  rec.fps = v.fps; rec.live = false;
+  const enc = new VideoEncoder({ output: (c, m) => { if (m && m.decoderConfig) v.config = m.decoderConfig; v.samples.push(taken(c)); }, error: e => { err = e; } });
+  try {
+    enc.configure(vc);
+    for (let end = false; !end; n++) {
+      while (waiting() && !rec.stop) await nap(4);
+      if (rec.stop) return null;
+      end = advance(n / v.fps, 1000 + n * 1000 / v.fps);
+      const f = new VideoFrame(rec.out, { timestamp: Math.round(n * 1e6 / v.fps), duration: Math.round(1e6 / v.fps) }); enc.encode(f, { keyFrame: n % (v.fps * 2) === 0 }); f.close();
+      while (enc.encodeQueueSize > 6 && !err) await nap(2);
+      if (n % 3 === 0) { progress(); await breathe(); }
+      if (err) throw err;
+    }
+    await enc.flush(); if (err) throw err;
+  } finally { if (enc.state !== 'closed') enc.close(); }
+  return muxMP4(v, sc && await encodeSound(sc, n / v.fps, rec.hits));
+}
+async function recordLive(type) {        // 再生しながら録画する
+  rec.fps = 30; rec.live = true;
+  while ((waiting() || !ready[Math.min(LAST, 4)]) && !rec.stop) await nap(20);
+  if (!muted && ac && ac.state !== 'running') await Promise.race([ac.resume().catch(() => {}), nap(1500)]);
+  advance(0, 0);
+  const tracks = rec.out.captureStream(30).getVideoTracks(); let tap = null;
+  if (!muted && ac && ac.state === 'running') { tap = ac.createMediaStreamDestination(); acOut.connect(tap); tracks.push(...tap.stream.getAudioTracks()); }
+  const r = new MediaRecorder(new MediaStream(tracks), { mimeType: type, videoBitsPerSecond: 9e6, audioBitsPerSecond: 160000 }), parts = [];
+  r.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+  const done = new Promise((ok, ng) => { r.onstop = ok; r.onerror = e => ng(e.error || e); });
+  r.start();
+  await new Promise(ok => { let t0 = 0; const go = ts => { if (rec.stop || r.state === 'inactive') return ok(); t0 = t0 || ts; const end = advance((ts - t0) / 1000, ts); progress(); end ? ok() : requestAnimationFrame(go); }; requestAnimationFrame(go); });
+  if (r.state !== 'inactive') r.stop(); await done; if (tap) acOut.disconnect(tap); tracks.forEach(t => t.stop());
+  return rec.stop ? null : new Blob(parts, { type: type.split(';')[0] });
+}
+
+let film = null, filmUrl = '';
+function outMode(m) { $('out').dataset.mode = m; $('out').hidden = !m; for (const id of ['scene', 'nav']) $(id).inert = !!m; }
+async function exportVideo() {
+  if (rec) return;
+  if (!$('panel').hidden) panel(false);
+  const wasCalm = calm, [w, h] = frameSize(), out = $('film'); out.width = w; out.height = h;
+  dropFilm(); outMode('work'); $('state').textContent = T.preparing; $('bar').style.transform = 'scaleX(0)';
+  let lock = null; try { lock = await navigator.wakeLock.request('screen'); } catch {}
+  cancelAnimationFrame(raf); raf = 0; clearTimeout(timer);
+  const begin = () => { rec = { w, h, out, x: out.getContext('2d', { alpha: false }), t: 0, fps: 60, hits: [], capAt: null, started: false, stop: false, live: false, cap: null, total: 1 }; calm = false; cam = 0; measure(); fit(); drawTable(); goBack(false); rec.cap = captionImage(); rec.total = totalTime(); };
+  let blob = null, failed = false, stopped = false;
+  try {
+    begin();
+    const vc = await pickVideo(w, h), aac = muted ? null : await soundWorks(await pickAudio('mp4a.40.2')), mp4 = liveType(LIVE.slice(0, 1)), opus = !muted && !aac && !mp4 ? await soundWorks(await pickAudio('opus')) : null;
+    if (vc && (muted || aac || opus)) { try { blob = await renderFile(vc, aac || opus); } catch (e) { console.warn(e); stopped = rec.stop; if (!stopped) begin(); } stopped = stopped || rec.stop; }
+    if (!blob && !stopped) { const t = liveType(LIVE); if (t) { blob = await recordLive(t); stopped = rec.stop; } else failed = true; }
+  } catch (e) { console.warn(e); failed = true; }
+  rec = null; calm = wasCalm; cam = 0; raf = 0; if (lock) lock.release().catch(() => {});
+  layout(true);
+  if (stopped) return outMode('');
+  if (failed || !blob || !blob.size) { $('state').textContent = T.exportFail; return outMode('fail'); }
+  film = new File([blob], blob.type.includes('webm') ? 'mosaic.webm' : 'mosaic.mp4', { type: blob.type });
+  filmUrl = URL.createObjectURL(film); $('done').src = filmUrl; $('state').textContent = T.done((film.size / 1048576).toFixed(1)); outMode('done');
+  $('done').play().catch(() => {}); $('save').focus({ preventScroll: true });
+}
+function dropFilm() { $('done').pause(); $('done').removeAttribute('src'); if (filmUrl) URL.revokeObjectURL(filmUrl); film = null; filmUrl = ''; }
+
+/* 保存。Claudeの中で開いたときは専用の保存機能、それ以外は共有メニューかダウンロード */
+const inClaude = () => !!(window.claude && window.claude.use);
+let saver = null; if (inClaude()) saver = window.claude.use('downloads').then(d => { if (!d) $('export').hidden = true; return d; }, () => null);
+async function saveFilm() {
+  if (!film) return;
+  const say = t => { $('state').textContent = t; };
+  if (inClaude()) {
+    const d = await (saver || (saver = window.claude.use('downloads')));
+    if (!d) return say(T.saveFail);
+    try { await d.save({ filename: film.name, data: film }); say(T.saved); }
+    catch (e) { const c = e && e.code; say(c === 'declined' ? T.saveDeclined : c === 'rate_limited' ? T.saveRate : T.saveFailBrowser); }
+    return;
+  }
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [film] })) {
+    try { await navigator.share({ files: [film] }); return; } catch (e) { if (e && e.name === 'AbortError') return; }   // iPhoneは「ビデオを保存」が出る
+  }
+  const a = document.createElement('a'); a.href = filmUrl; a.download = film.name; document.body.append(a); a.click(); a.remove(); say(T.downloaded);
+}
+/* 日本語表示のときだけ、保存の前に広告2セットを挟む。×で閉じたら保存へ進む */
+function showAdGate() {
+  const gate = $('adgate');
+  for (const img of gate.querySelectorAll('img[data-src]')) { img.src = img.dataset.src; img.removeAttribute('data-src'); }   // 初回表示時に遅延読み込み
+  gate.hidden = false;
+  $('adClose').focus({ preventScroll: true });
+}
+$('export').addEventListener('click', exportVideo);
+$('save').addEventListener('click', () => { if (lang === 'ja' && film) showAdGate(); else saveFilm(); });
+$('adClose').addEventListener('click', () => { $('adgate').hidden = true; saveFilm(); });
+$('stop').addEventListener('click', () => { if (rec) rec.stop = true; else { dropFilm(); outMode(''); } });
+
+/* ---------- 配置 ---------- */
+function measure() {
+  if (rec) {                             // 書き出し用: 画面ではなく動画の大きさに合わせる
+    const { w, h } = rec; dpr = Math.min(w, h) / 420;
+    W = Math.round(w * 1.08); H = Math.round(h * 1.08); cv.width = W; cv.height = H;
+    stage = { x: w * .085, y: h * .085, w: w * .91, h: h * .91 };
+    return;
+  }
+  const w = innerWidth, h = innerHeight;
+  dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.4e6 / (w * h)));
+  // カメラが動いても端が見えないよう、上下左右4%ずつ広く描く
+  W = Math.round(w * 1.08 * dpr); H = Math.round(h * 1.08 * dpr); cv.width = W; cv.height = H;
+  const bar = w >= 860 || h <= 520, top = bar ? $('pick').getBoundingClientRect().bottom + 14 : $('snd').getBoundingClientRect().bottom + 8, foot = bar ? Math.max(12, h * .03) : h - $('pick').getBoundingClientRect().top + 14;
+  const side = bar ? Math.max(20, w * .04) : 14;
+  stage = { x: (side + w * .04) * dpr, y: (top + h * .04) * dpr, w: (w - side * 2) * dpr, h: (h - top - foot) * dpr };
+}
+function fit() {                         // 板がステージいっぱいに収まるようカメラを合わせる
+  const a = photo.width / photo.height; bw = Math.sqrt(a) * 1.4; bh = 1.4 / Math.sqrt(a);
+  D = 3 * Math.max(bw, bh); F = 1; cx = cy = 0;
+  let x1 = 0, y0 = 1e9, y1 = -1e9;
+  for (const y of [-bh / 2, bh / 2]) for (const z of [0, heightOf(0)]) { const p = proj(bw / 2, y, z); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  F = Math.min(stage.w / (x1 * 2), stage.h / (y1 - y0)) * .965;
+  blade.L = Math.max(bw, bh) * 1.22;
+  cx = stage.x + stage.w / 2; cy = stage.y + stage.h / 2 - (y0 + y1) / 2 * F;
+}
+function sampleFor() {                   // サンプルは画面の形に合わせて描く
+  const a = clamp(stage.w / stage.h * .9, .47, 2), k = 1400;
+  return a >= 1 ? paintSample(k, Math.round(k / a)) : paintSample(Math.round(k * a), k);
+}
+function layout(first) {
+  measure();
+  if (isSample) { photo = sampleFor(); analyse(); }
+  fit(); drawTable();
+  if (first) return goBack(false);
+  anim = fade = exit = null; waves = []; buildBase();
+  if (!playing) setCutting(false);   // リサイズで刃の退場が消えた場合に隠れたままにならないように
+  layer = now(level); prepare(); caption(); kick();
+}
+let size = '', timer = 0;
+function resized() {
+  if (rec) return;
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    if (document.activeElement === $('capText')) return;      // 文字入力のキーボードが出ている間は組み直さない
+    const s = innerWidth + 'x' + innerHeight; if (s !== size) { size = s; layout(false); }
+  }, 160);
+}
+addEventListener('resize', resized);
+wood = makeWood(); samples = VOICES.map(v => [1, 2, 3, 4, 5, 6, 7, 8].map(i => voice(v, i))); size = innerWidth + 'x' + innerHeight;
+layout(true);
+}
+</script>
+</body>
+
+<!-- Mirrored from https://kiru-mosaic.pages.dev/ by HTTrack Website Copier/3.x [XR&CO], Sat, 02 Jan 2027 05:01:03 GMT -->
+</html>
